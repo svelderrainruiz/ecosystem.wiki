@@ -2,7 +2,7 @@
 
 ## Requirement
 
-The installer shall ask for: URLs, keys or tokens, allow-lists, folder paths, proxy or DNS settings, partner or organisation ID, the LabVIEW version, the NI docker image with its container type and year (the digest is never asked: it comes from the pinned list).
+The installer shall ask for: URLs, keys or tokens, allow-lists, folder paths, proxy or DNS settings, partner or organisation ID, the LabVIEW version, the NI docker image with its container type and version, each chosen from a drop-down list (the digest is never asked: it comes from the pinned list).
 
 ## Decision
 

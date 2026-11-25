@@ -2,7 +2,7 @@
 
 ## Requirement
 
-The container type, year and image digest choices shall come from a list pinned at build time in which 2025 has no Windows container; exactly one container type per installation: a Windows container or a Linux container, never both.
+The container type, version and image digest choices shall come from a list pinned at build time (the version list offers only the versions pinned for the chosen container type); exactly one container type per installation: a Windows container or a Linux container, never both.
 
 ## Decision
 
