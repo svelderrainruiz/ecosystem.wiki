@@ -4,7 +4,7 @@ The requirements of the Ecosystem Runner installer, which [ecosystem](https://gi
 
 Every test page is a stub: no execution evidence is recorded for this repository yet, so no page claims that a requirement is verified. Each requirement's status is the traceability matrix's, `specified`. The specification's own count line says 101 requirements; it has 102 rows, and each row has a page.
 
-This generation read `docs/installer-spec/` from the installer source at commit `4d71a8a`, the commit that the published test kit `installer-test-4d71a8a09e98` was built from. That source is being moved into this repository; until it is on `main`, the links to `docs/` on `main` do not resolve.
+The specification was imported from ecosystem-control at commit `4d71a8a`, the commit that the published test kit `installer-test-4d71a8a09e98` was built from. Only the requirements, the traceability matrix, the test plan, the architecture and the slice plan are published: the specification's decision register, its risks and open questions, and its README are not, so links to them in the published pages do not resolve.
 
 Every page is generated from the repository's `docs/` folder on `main` by `wiki_generate.py`. Edit `docs/`, not these pages; a change made here is overwritten.
 
