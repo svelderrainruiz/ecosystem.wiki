@@ -1,0 +1,28 @@
+{
+  "schema": "rsr/wiki-profile@2",
+  "scopes": [
+    {
+      "scope": "software",
+      "directory": "software-requirements",
+      "idPrefix": "INST-REQ",
+      "sections": [
+        "Requirement",
+        "Decision",
+        "Priority",
+        "Method",
+        "Architecture",
+        "TestID",
+        "Status"
+      ]
+    },
+    {
+      "scope": "test",
+      "directory": "tests",
+      "idPrefix": "INST-TC",
+      "sections": [
+        "Stimulus",
+        "Required observation"
+      ]
+    }
+  ]
+}
