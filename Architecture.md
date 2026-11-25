@@ -1,6 +1,6 @@
 # Installer framework: architecture
 
-Private until the operator publishes it. Architecture description in the manner of ISO/IEC/IEEE 42010 (context, building blocks, views, rationale); no clause number is cited. Requirements: [[Software-Requirements-Specification]]. Decisions: [decisions.md](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/decisions.md). Evidence tags: OBSERVED (seen in a source), INFERRED (reasoning), UNVERIFIED (not checked). Untagged lines restate a decision.
+Private until the operator publishes it. Architecture description in the manner of ISO/IEC/IEEE 42010 (context, building blocks, views, rationale); no clause number is cited. Requirements: [[Software-Requirements-Specification]]. Decisions: [[Decisions]]. Evidence tags: OBSERVED (seen in a source), INFERRED (reasoning), UNVERIFIED (not checked). Untagged lines restate a decision.
 
 ## 1. Context
 
@@ -66,7 +66,7 @@ Rules for the flow:
 3. On the first run the installer shows the signer fingerprint; the user compares it with two independently published places and confirms (D-R4-1). The confirmed fingerprint is stored locally.
 4. Later runs are one step. A different signer stops the run and asks again (D-R4-1).
 5. Key replacement: the new key is signed by the old key and instances accept it only that way (INFERRED, reviewer r5 verdict 6; D-R4-9 adopts "key replacement" without defining it). The operator is the only signer until the first partner asks for a second (D-R6-3).
-6. Custody: the operator alone signs until the first partner joins (D-R3-5). Nobody holds a recovery key (D-R5-8). A lost signing key or marketplace account means every partner reinstalls and compares fingerprints again. This is ACCEPTED RISK AR-1 (see [risks-and-open-questions.md](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/risks-and-open-questions.md)).
+6. Custody: the operator alone signs until the first partner joins (D-R3-5). Nobody holds a recovery key (D-R5-8). A lost signing key or marketplace account means every partner reinstalls and compares fingerprints again. This is ACCEPTED RISK AR-1 (see [[Risks-And-Open-Questions]]).
 7. The marketplace account is a second root of trust, because the extension is code from us (reviewer r3, INFERRED). Its security is a prerequisite before the first partner (D-R4-9).
 
 ## 5. Update, rollback, repair, uninstall

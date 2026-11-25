@@ -1,6 +1,6 @@
 # Installer framework: requirements traceability matrix
 
-Private until the operator publishes it. Every requirement has a decision (or the word INFERRED), an architecture element and at least one test case. Status "specified" means written down and reviewed as a document; no installer code exists in this slice, so nothing is "implemented" or "verified" yet. Rows are grouped by section of [[Software-Requirements-Specification]]; ids need not be in numeric order. Other sources: [decisions.md](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/decisions.md), [[Architecture]], [[Test-Plan]].
+Private until the operator publishes it. Every requirement has a decision (or the word INFERRED), an architecture element and at least one test case. Status "specified" means written down and reviewed as a document; no installer code exists in this slice, so nothing is "implemented" or "verified" yet. Rows are grouped by section of [[Software-Requirements-Specification]]; ids need not be in numeric order. Other sources: [[Decisions]], [[Architecture]], [[Test-Plan]].
 
 ## 1. Requirements to decisions, architecture and tests
 
