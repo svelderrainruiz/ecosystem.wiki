@@ -1,4 +1,87 @@
-# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 3 of 7)
+# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 3 of 8)
+
+## SYS-REQ-057
+
+Verdict: **stays `specified`**. Re-checked on 2026-12-04 at `7f239d3` ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)): the fit criterion no longer conflicts with SYS-REQ-058, but CI's compile check does not use the pinned NSIS 3.10, and the laptop demonstration is not recorded. [ecosystem#45](https://github.com/svelderrainruiz/ecosystem/issues/45) tracks both.
+
+| Condition | Evidence |
+|-----------|----------|
+| The installer requests user level only; its full choice, the default, installs into `%LOCALAPPDATA%\Programs\EcosystemConcentrator`. | `test_concentrator_surfaces.py::TestNsis` (488–490: user level, `InstallDir`, no `HKLM`). |
+| It registers its uninstaller under `HKCU`. | `concentrator/nsis/concentrator.nsi` lines 98–105 `WriteRegStr HKCU "${UNINST_KEY}"` (line 16); `TestNsis` (496: `DeleteRegKey HKCU`). No test asserts the `WriteRegStr HKCU` lines. |
+| Its uninstaller stops the server the installation started. | `TestNsis` (497–501, 503–508). |
+| … and leaves only the configuration file and the `secrets` folder with the persona's SSH key (SYS-REQ-058). | At `7f239d3`: `test_concentrator_surfaces.py::TestShortcuts::test_remove_keeps_the_configuration` (455: only `concentrator.json` and `secrets` remain; 456: the key file in `secrets` stays); the uninstaller runs `shortcuts --remove` and deletes neither the configuration nor `secrets` (`TestNsis` 495, 497–498). Until `7f239d3` the criterion said "leaves only the configuration file", which conflicted with SYS-REQ-058. |
+| CI `makensis -WX concentrator.nsi`, with the NSIS 3.10 that the statement pins. | **Fails.** CI run 47314029684 compiled it with the `nsis` 3.09 that apt installs (`.github/workflows/ci.yml` lines 46–62), not 3.10; the workstation has `makensis` v3.10-2, but its test run is not the CI compile check. ecosystem#45, part 2. |
+| A newer version installed over an older one stops the older server and replaces every file. | `TestNsis` (503–508: the server stops before files change; `RMDir` before reinstall). |
+| `python -m concentrator.kit verify` passes for the released kit. | `TestKit` (559–565). Inspection [I-057](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-057-kit-verify-on-the-released-kit) on the workstation: the `concentrator-v0.3.0` assets `concentrator-installer.exe` and `SHA256SUMS` in a folder named `9c772d672bbe`: `python3 -m concentrator.kit verify ../9c772d672bbe` prints `OK`, exit 0. |
+
+Still open, in [ecosystem#45](https://github.com/svelderrainruiz/ecosystem/issues/45): CI compiles `concentrator.nsi` with NSIS 3.09, not the 3.10 that `installer/pins.json` pins (part 2), and D, a silent install and uninstall on the laptop, is not recorded. The offline Windows Sandbox run in [#30](https://github.com/svelderrainruiz/ecosystem/issues/30) left only `concentrator.json`, but it is not the laptop. [K18](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20134581) installed 0.3.0 over 0.1.4 on the laptop, but with the installer's window, not `/S`, and it did not uninstall.
+
+
+## SYS-REQ-058
+
+Verdict: **Verified**. Re-checked on 2026-12-04 with the operator's run [K18](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20134581) ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)); it was `Partial` for want of that demonstration.
+
+| Condition | Evidence |
+|-----------|----------|
+| The entry attaches to the sandbox it started (exchange heartbeat) or starts one. | `test_concentrator_persona.py::TestPersonaRun` (372–394: starts one; 502–514: reuses on heartbeat). |
+| It runs the bridge self-test and the prompt "Show the benchmark series" with the configured model (default `qwen3:8b`). | `TestPersonaRun` (372–394: self-test and the model); default at 580. Prompt by inspection [I-058](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-058-the-persona-prompt): `concentrator/persona.py` line 48 is `PROMPT = "Show the benchmark series"`. |
+| It compares the viewer's `seriesHash` with a direct `get_benchmark_series` call, and prints the sandbox IP, both receipts, the match line and `PASS` or `FAIL`. | `TestPersonaRun` (372–394: IP, receipts, match line, `PASS`; 396–400: `FAIL`). |
+| A sandbox it did not start makes it fail within 90 s. | `TestPersonaRun` (494–500). |
+| It creates the per-user SSH key only when it is missing. | `test_concentrator_persona.py` (276–284). |
+| The uninstaller keeps that key. | `test_concentrator_surfaces.py` (455–456). |
+| D: one end-to-end run on the laptop from the built kit. | [K18](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20134581): on the laptop, the `concentrator-v0.3.0` installer (SHA-256 `2CFFF1EB…7FED16`, commit `9c772d6`) installed, then the *Benchmark Actor Persona (Sandbox)* entry run with no persona Sandbox open, so the entry started one; the operator's tick: "the persona run ended with `RESULT: PASS`". `concentrator/` and `test_concentrator_persona.py` are the same at `9c772d6` and `30d0d00` except the `render.py` docstring. |
+
+The tests show the conditions; K18 is the demonstration the verification method asks for. It does not uninstall, and it does not need to: the key's keeping is shown by the test above.
+
+
+## SYS-REQ-059
+
+Verdict: **Verified**.
+
+| Condition | Evidence |
+|-----------|----------|
+| Each kit file's URL is a GitHub release-asset URL. | `test_concentrator_persona.py` (121–125). |
+| Transient HTTP or transport failures allow up to three timestamped attempts from the original URL with short backoff. | `test_concentrator_persona.py` (151–158: three attempts, sleep 1 then 2, the original URL; 160–170; 480–491: timestamps). |
+| A size or SHA-256 mismatch is deleted without retry. | `test_concentrator_persona.py` (140–147: one call, nothing left). |
+| A redirect away from `https` is refused. | `test_concentrator_persona.py` (148–149, 185–193). |
+| The sandbox's logon script checks every kit file against the manifest again. | Inspection [I-059](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-059-the-logon-script-checks-the-kit-against-its-pins) with `pwsh` 7.6.1, lines 18–26 of `concentrator/sandbox/sandbox-logon.ps1` with stub `Step`/`Fail`: `all three files as pinned: exit 0: kit: every file matches its pin`; `openssh.bin changed: exit 1: ERROR: kit file openssh.bin does not match its pin`; `openssh.bin missing: exit 1: ERROR: kit file openssh.bin is missing`. The test (293) asserts only that `Get-FileHash` is present. |
+| The uninstaller removes the kit cache. | `test_concentrator_surfaces.py` (455, 499–500). |
+
+
+## SYS-REQ-060
+
+Verdict: **Verified** at `321cac3` ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)). At `9c772d6` it failed, because its fit criterion allowed only `yes` or `none` ([ecosystem#46](https://github.com/svelderrainruiz/ecosystem/issues/46)); at `d5f48e5` a masked `unknown` release still showed its reason. Line numbers are those of `321cac3`.
+
+| Condition | Evidence |
+|-----------|----------|
+| A private repository's `owner/repo` and bare name (in any case, also inside a dotted or hyphenated identifier) become its alias or `PRIVATE_n`, on the page, in `status.json`, in the status files and on the command line. | `test_concentrator.py::TestPublicAliases` (743–748; 753–768, with `Secret-Two.Data` becoming `PRIVATE_1.Data` at 762–763; 800–809; 877–893: the command line and both files); `test_concentrator_surfaces.py::TestServerViews::test_the_public_query_masks_a_private_repository` (171–183). |
+| Its release shows only as `yes`, `none` or `unknown`. | `TestPublicAliases::test_a_masked_release_shows_only_as_yes_none_or_unknown` (780–781: `none` and `unknown` stay, `v1` and `v2.3.0-rc.1` become `yes`; 782: no `prerelease` and no `release_reason` is left; 783: the shown labels are exactly `none`, `unknown`, `yes`, `yes`; 784: the reason's `502` is in neither the page nor `status.json`); it fails when `render.py` line 120 turns `unknown` into `yes` or `none`, or `none` into `yes`, and when line 122 no longer drops `release_reason` (Re-check runs). `render.py` line 120 keeps `none` and `unknown` and turns any other value into `yes`, and line 122 drops the reason, as its docstring (line 112) and `masking.py` line 27 `KEEP_RELEASE = ("none", "unknown", "yes")` say. Inspection [I-060a](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-060a-the-public-view-of-a-private-release), run on the laptop at `321cac3` with a real reason on the `unknown` row: each shown row has only `release`, `repo` and `state`, and the labels are `none`, `unknown` and `yes`. |
+| The handoff heading shows the alias instead of the issue number. | `TestPublicAliases::test_a_hidden_handoff_still_has_no_issue_number_in_its_heading` (793–795). |
+| PR, issue and comment numbers and links are removed. | `TestPublicAliases` (753–768). |
+| Public repositories stay named. | `TestPublicAliases` (800–809; 893). |
+| The full view is unchanged. | `TestPublicAliases::test_the_full_view_is_unchanged` (869–875). |
+| No alias or abstract is committed. | Inspection [I-060b](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-060b-the-committed-aliases) (`git grep` at `9c772d6`): the only committed alias is the placeholder `example-owner/member-example` → `PROJECT_EXAMPLE` (`concentrator.example.json` lines 15–16, `concentrator/README.md` lines 272–273); the default is `{}` (`concentrator/config.py` line 27). Re-run at `d5f48e5` with `':!docs'` added, because this page quotes I-060b's output: `git grep -n '"public_aliases"' d5f48e5 -- ':!tests' ':!docs'` prints the same five lines, prefixed `d5f48e5:`; `321cac3` changes only `render.py` and the test. |
+
+The workstation run at `e908c07`, whose code is that of `321cac3`, passed every one of these tests ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)).
+
+
+## SYS-REQ-061
+
+Verdict: **Verified**.
+
+| Condition | Evidence |
+|-----------|----------|
+| The full concentrator stays the default choice, and a silent `/S` install still installs it. | `test_concentrator_partner.py` (104–111). |
+| The second choice, or `/S /PARTNER`, … | `test_concentrator_partner.py` (92–102, 113–130). |
+| … needs no Python and runs a Windows PowerShell 5.1 script … | `test_concentrator_partner.py` (140: `WindowsPowerShell\v1.0` only, no Python; 418–426: no syntax newer than 5.1). |
+| … that downloads the pinned `vsix` asset only from its GitHub release URL … | `test_concentrator_partner.py` (320, 402–416). |
+| … over TLS 1.2 … | Inspection [I-061](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-061-the-security-protocol-of-the-partner-script): `concentrator/partner/install-lba.ps1` line 14 is `[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12`. No test asserts it. |
+| … with up to three attempts for transient HTTP or transport failures. | `test_concentrator_partner.py` (362–377). |
+| It runs `code.cmd --install-extension <file> --force` and checks that `code.cmd --list-extensions --show-versions` lists `svelderrainruiz.labview-benchmark-actor@<pinned version>`. | `test_concentrator_partner.py` (321). |
+| … and deletes the download. | `test_concentrator_partner.py` (317, 323). |
+| CI `makensis -WX concentrator.nsi`. | CI run 47314029684: succeeded. |
+| D: the operator's partner run on the laptop (K6). | [discussion #25, K6](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20130257) and its [result](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20130381): "K6 result … **PASS**"; the extension "now comes from the VSIX", "the pinned file". It ran `concentrator-v0.2.0`; `git diff --stat concentrator-v0.2.0 9c772d6 -- concentrator/partner concentrator/sandbox-kit.json` prints nothing, and `git diff concentrator-v0.2.0 9c772d6 -- concentrator/nsis/concentrator.nsi` leaves the partner section unchanged: it changes only `VERSION`, the `canonical.py` `File` line and two uninstall lines. |
+
 
 ## SYS-REQ-062
 
@@ -9,129 +92,6 @@ Verdict: **Verified**.
 | The partner choice works only in the installer's plug-ins folder, which the installer deletes when it ends. | `test_concentrator_partner.py` (157–168: the plug-ins folder only and the allowed operations). |
 | It writes nothing under the install folder and no registry value, creates no uninstall entry, `uninstall.exe`, shortcut, Startup entry, `.wsb` or concentrator configuration, and stops or starts no server. | `test_concentrator_partner.py` (157–168: no `$INSTDIR`; 172–173: the script holds no `HKCU`, `HKLM`, `Startup`, `Start-Process`, `Stop-Process`, service, `ecosystem-status`, `concentrator.json` or `.wsb`; 304–323). |
 | On a PC with the full concentrator, its files, entries and running server are unchanged. | D, K6 (links under SYS-REQ-061): "The only change on this laptop is the LabVIEW Benchmark Actor record in VS Code"; the configuration, Startup shortcut, uninstall entry, the 18 installed files, the server status file and the running server are unchanged. Between `concentrator-v0.2.0` and `9c772d6`, `concentrator.nsi` changed only its version and the canonical lines. |
-
-
-## SYS-REQ-063
-
-Verdict: **Verified**.
-
-| Condition | Evidence |
-|-----------|----------|
-| Exit codes 20 to 28 each name one cause, listed in `concentrator/README.md`. | `concentrator/README.md` lines 75–83: one line per code, 20 to 28. |
-| A missing `code.cmd` stops with 21 before any download. | `test_concentrator_partner.py` (333–345). |
-| A redirect away from `https` is refused. | `test_concentrator_partner.py` (347–360: 22). |
-| A size or SHA-256 mismatch deletes the file without passing it to VS Code. | `test_concentrator_partner.py` (379–387: 23 and 24). |
-| An install or listing failure stops with 25 or 26. | `test_concentrator_partner.py` (389–400). |
-| The installer's details show each step, and the installer ends with the script's exit code. | `test_concentrator_partner.py` (143, 145–155, 311–317). |
-
-
-## SYS-REQ-064
-
-Verdict: **Verified**.
-
-| Condition | Evidence |
-|-----------|----------|
-| The check takes an author who is not the owner, not an administrator (a failed read counts as `none`) and not a bot as a partner, a collaborator with write access included. | `test_partner_check.py` (180–187: `write`, `read`, `none` and no answer; 441–460, 464–477: a failed read is `none`). |
-| … and compares the login case-insensitively. | `test_partner_check.py` (153–155). |
-| It compares each commit of `git rev-list --parents --reverse <base>..<head>` with its parent; for a partner it fails on every path outside the folder that any of these commits adds, changes, deletes or renames … | `test_partner_check.py` (189–209). |
-| … also when a later commit reverts the change. | `test_partner_check.py` (211–225). |
-| … and on a symlink or submodule inside the folder. | `test_partner_check.py` (227–237). |
-| It fails, without scanning it, on a merge commit or a commit with no parent in the pull request of any author. | `test_partner_check.py` (257–266: a merge, partner and owner; 268–274: no parent, partner). For the owner, inspection [I-064](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-064-a-commit-with-no-parent-from-the-owner) (a throwaway repository, the owner as an administrator, a head commit with no parent that adds `partners/owner/notes.md` holding an e-mail address): exit 1, `author "svelderrainruiz": the repository owner`, `commit cf77c66: a commit with no parent, which is not checked; rebase the branch on the base branch`, `1 finding; PARTNERS.md says what a partner's pull request may hold`; the e-mail address is not reported, so the commit is not scanned. |
-| It passes a pull request of the owner, an administrator or a bot whose commits, each with one parent, change other paths. | `test_partner_check.py` (168–178); CI run 47310725675: `author "ecosystem-laptop-commander[bot]": a bot`, `no finding: 2 commits, 23 changed paths, 0 of them under partners/ scanned`. |
-
-
-## SYS-REQ-065
-
-Verdict: **Verified**.
-
-| Condition | Evidence |
-|-----------|----------|
-| The check scans every file that a commit of a pull request of any author adds or changes under `partners/`, and its path. | `test_partner_check.py` (311–318; 338–346: the path). For an owner's commit, inspection [I-065](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-065-a-file-the-owner-adds-under-partners): exit 1, `commit 0f04b71: "partners/owner-notes.md" line 1: an e-mail address`. |
-| It reads each blob once however many commits hold it. | `test_partner_check.py` (276–293). |
-| Binary files as Latin-1, and a file with a UTF-16 byte-order mark also as UTF-16. | `test_partner_check.py` (311–318: text and binary; 326–336: UTF-16). |
-| It fails on a URL, a GitHub, GitLab, AWS or Slack token, a PEM private-key block, an e-mail address and an IPv4 or IPv6 address … | `test_partner_check.py` (75–85: the kinds; 311–318: each kind). |
-| … except a dotted quad right after the word `version` … | `test_partner_check.py` (320–324; the sample at line 89 is `version 192.0.2.4`). |
-| … also when a later commit removes the value. | `test_partner_check.py` (248–255). |
-| Its log names the commit's short SHA, the file, the line and the kind of each finding, never the matched text. | `test_partner_check.py` (239–246). |
-| `partners/_template/intake.md` passes. | `test_partner_check.py` (320–324). |
-
-
-## SYS-REQ-066
-
-Verdict: **fails; stays `specified`**. [ecosystem#31](https://github.com/svelderrainruiz/ecosystem/issues/31) tracks it.
-
-| Condition | Evidence |
-|-----------|----------|
-| `python -m concentrator canonical` builds `%LOCALAPPDATA%\Ecosystem\canonical` from a run folder named `run-<UUID>`. | `test_concentrator_canonical.py::TestCli` (388–391); `TestRefusals` (297–300). |
-| Its one DETT `.det` through the events `dett-events.mjs` read in full, each equal to the `.det`'s message at the same position, filled slots first. | `TestRefusals` (227–234, 245–253, 255–268, 313–315). |
-| Its one NI I/O Trace `.xml` export, `stage6-verdict.json`, `resources.jsonl` and `gpu.jsonl`. | `TestBuild` (154–171). One `.xml`, inspection [I-066a](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-066a-two-trace-exports-stop-the-build): two `.xml` files give `CanonicalError: <run folder>/NITraces must hold exactly one *.xml file, not 2`, and no canonical folder is left. |
-| The verdict is copied byte for byte once every field is a stage 6 field, none appears twice and every text is a stage 6 text. | `TestBuild` (154–171); `TestRefusals` (277–295). |
-| Every other derived file keeps only the listed keys, numbers and plain tokens, each disk named by its position and a VISA resource name only when it is `COMn` or `ASRLn::INSTR`. | `TestBuild` (154–171: `COM5` kept, others null). `ASRLn::INSTR` by inspection [I-066b](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-066b-the-visa-resource-names-kept): `[('COM5', True), ('ASRL3::INSTR', True), ('GPIB0::1::INSTR', False), ('TCPIP0::host::INSTR', False)]`. |
-| Sources are named by fixed labels; `manifest.json` gives each file's and its source's size and SHA-256. | `TestBuild` (173–191). |
-| A source in another form stops the build and leaves the previous folder. | `TestRefusals` (227–234, 270–275, 302–311). |
-| One build runs at a time, holding `canonical.lock` beside the folder. | `TestPublish` (319–325, 327–342). |
-| `persona_canonical` is false by default; with it true and no built folder the persona fails plainly while the Workstation entry opens the sandbox without the folder. | `test_concentrator_persona.py` (237; 244–252; 305–316). |
-| A persona run that finds the open sandbox mapping other folders fails plainly and leaves the `.wsb` unchanged. | `test_concentrator_persona.py` (463–474). |
-| The persona run checks `summary.txt` against the manifest's SHA-256 before it asks, and fails on a missing or changed file, a failed bridge run or an empty answer. | `test_concentrator_persona.py` (407–421, 423–435, 438–461). |
-| The uninstaller removes the folder and its lock. | `test_concentrator_surfaces.py` (444–455, 499–501). |
-| D: the persona run on the laptop over the operator's canonical capture. | [#29](https://github.com/svelderrainruiz/ecosystem/pull/29), "Real persona run on the laptop", with `persona_canonical` on: `seriesHash … match=True`, `canonical: summary.txt SHA-256 e601a2cc…4ca6 matches the manifest`, `canonical question exit code: 0; answered: True`, `RESULT: PASS`. |
-
-Every condition of the fit criterion is shown, but the requirement does not hold: its statement asks for findings "each citing its source by SHA-256", and the fit criterion does not test it. [ecosystem#31](https://github.com/svelderrainruiz/ecosystem/issues/31) records that in both real persona runs on #29 the model named the files but gave no SHA-256, while the run still printed `answered: True` and `RESULT: PASS`.
-
-
-## Batch 2 sources
-
-- ecosystem-site `main` at `de1f62d411d7abba89dbbe10c5780267c2fdbbc0` (the merge of ecosystem-site#42). Its latest Pages run on `main`, [47334717086](https://github.com/svelderrainruiz/ecosystem-site/actions/runs/47334717086), ran at `de1f62d` and succeeded.
-- The reference checker `projectbuddy-wiki`: VITechnologies/projectbuddy `tools/wiki` at `946469ee2d6a0d5357b4b50cbed6e3f0d3054162`, built on the workstation. Each wiki was cloned anonymously and checked against its own throwaway PostgreSQL 19 cluster (`initdb`, `migrate --create-database`, `seed --wiki`, `project --commit <head>`).
-- The site commands ran in a throwaway worktree of ecosystem-site under `%TEMP%` after `npm ci --ignore-scripts`, without credentials: `GH_TOKEN` and `GITHUB_TOKEN` unset, `GIT_CONFIG_GLOBAL=NUL`, `GIT_CONFIG_NOSYSTEM=1`.
-- repo-standards-review is private; it is cited by name only.
-
-
-## SYS-REQ-001
-
-Verdict: **fails; stays `specified`**. [ecosystem#43](https://github.com/svelderrainruiz/ecosystem/issues/43) tracks it.
-
-| Condition | Evidence |
-|-----------|----------|
-| The member list of this SyRS differs from the constellation's source list in 0 entries. | **Fails: 1 difference.** A read-only query of the live registry on the workstation, inspection [I-001a](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-001a-the-source-list-in-the-live-registry) (PostgreSQL 19, port 55432, database `registry_local`, the session forced read-only), at 14:06 Amsterdam on 2026-12-04 (the database's `now()`) listed 8 sources, and its re-run at 14:51 the same 8: 7 members (labview-benchmark-actor, lbabus, mprr, projectbuddy, repo-standards-review, repo-standards-review-consumer-kit, vi-history-suite) and a local-only `synthetic-smoke-only`. `ecosystem` is not registered, while the SyRS Members table lists 8 members including `ecosystem`. |
-| The member list of the stakeholder site differs from the constellation's source list in 0 entries. | **Fails: 1 difference.** `src/data/members.json` lists the same 8 members, including `ecosystem`. |
-
-The SyRS Members table and `members.json` agree with each other (inspection [I-001b](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-001b-the-syrs-members-table-against-the-site-member-list)):
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-001b.py
-SyRS: 8
-site: 8 -> repo-standards-review private; projectbuddy public; labview-benchmark-actor public; vi-history-suite public; mprr private; lbabus public; repo-standards-review-consumer-kit public; ecosystem public
-differences: 0
-```
-
-
-## SYS-REQ-002
-
-Verdict: **fails; stays `specified`**. [ecosystem#47](https://github.com/svelderrainruiz/ecosystem/issues/47) tracks it.
-
-| Condition | Evidence |
-|-----------|----------|
-| `npm run build` in ecosystem-site fails when a private member's entry holds any other field. | **Fails for four fields.** "Other" means other than the statement's "counts, export times and rule names". `scripts/check-site.mjs` lines 116–123 at `de1f62d` fail a private member whose `members.json` entry holds a key outside `id, name, role, visibility, rules, summary`, or whose `status.json` entry holds a key outside `id, exported, scopes, edges, lastExport`. So `name`, `role`, `visibility` and `summary` pass in `members.json`, and the statement does not list them. For other fields the check fails, as the three runs below show (inspection [I-002](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-002-the-site-check-on-a-private-member-with-another-field): one unmutated build, then `npm run check` on that build after each change). `npm run build` is `astro build && node scripts/render-briefing-pdf.mjs && node scripts/check-site.mjs` (`package.json`). |
-| … and passes on the published site. | The unmutated `npm run build` at `de1f62d` exits 0, and its 15 HTML pages are byte-identical to the published pages (SYS-REQ-022). Pages run 47334717086 logs the same check line. |
-
-```
-$ npm run build            # unmutated, de1f62d
-check-site: 15 pages, links and anchors resolve, no leaks found
-EXIT 0
-$ npm run check            # src/data/members.json: mprr + "remote": "https://example.invalid/mprr"
-check-site: 1 finding(s)
-  src/data/members.json: private member mprr carries remote
-EXIT 1
-$ npm run check            # src/data/members.json: repo-standards-review + "revision": "0000000"
-check-site: 1 finding(s)
-  src/data/members.json: private member repo-standards-review carries revision
-EXIT 1
-$ npm run check            # src/data/status.json: mprr + "ref": "develop"
-check-site: 1 finding(s)
-  src/data/status.json: private member mprr carries ref
-EXIT 1
-```
 
 ---
 

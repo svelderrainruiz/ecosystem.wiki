@@ -1,4 +1,69 @@
-# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 2 of 7)
+# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 2 of 8)
+
+## SYS-REQ-046
+
+Verdict: **Verified**.
+
+| Condition | Evidence |
+|-----------|----------|
+| A claim with a dead URL is rejected. | `test_quote_check.py::TestCheckQuote` `test_dead_url_http_404` (52), `_http_500` (63), `_timeout` (72), `_connection_error` (81) assert `dead_url`; `test_loop.py::TestRunVerificationLoop::test_round_1_failures_all_fixed_by_feedback_round` (60) fails a dead URL in round 1. |
+| A claim with a quote not found is rejected. | `test_quote_check.py::TestCheckQuote::test_quote_not_found` (94); `test_loop.py::TestRunVerificationLoop::test_writer_is_never_called_a_third_time` (106–107: rejected, reason `quote_not_found`). |
+| A claim with an empty quote is rejected. | `test_quote_check.py::TestCheckQuote::test_empty_quote_blank_string` (97), `test_empty_quote_whitespace_only` (100). In the loop, inspection [I-046](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-046-the-loop-rejects-an-empty-quote-and-insufficient-or-unparseable-replies) (`verify.loop.run_verification_loop` with the writer and the model patched; the quote check is real for the empty quote and patched to find the quote in the other two cases): `empty_quote accepted: 0 rejected: ['empty_quote']`. |
+| A claim with a verifier answer of `contradicts` is rejected. | `test_loop_writer_verifier.py::TestVerifyClaim::test_contradicts_case_and_whitespace_insensitive` (77); `test_loop.py::TestRunVerificationLoop::test_some_claims_still_rejected_after_feedback_round` (88–89: rejected, reason `verifier_contradicts`). |
+| A claim with a verifier answer of `insufficient` is rejected. | Inspection [I-046](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-046-the-loop-rejects-an-empty-quote-and-insufficient-or-unparseable-replies): `insufficient accepted: 0 rejected: ['verifier_insufficient']`. |
+| A claim with an unparseable verifier reply is rejected. | `test_loop_writer_verifier.py::TestVerifyClaim::test_unexpected_answer_falls_back_to_insufficient` (82), `test_empty_answer_falls_back_to_insufficient` (87); inspection [I-046](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-046-the-loop-rejects-an-empty-quote-and-insufficient-or-unparseable-replies): `unparseable accepted: 0 rejected: ['verifier_insufficient']`. |
+
+
+## SYS-REQ-047
+
+Verdict: **Verified**.
+
+| Condition | Evidence |
+|-----------|----------|
+| Per run, the writer model is called at most twice. | `test_loop.py::TestRunVerificationLoop::test_writer_is_never_called_a_third_time` (105: `call_count` 2 while a claim still fails). |
+| The writer model is called a second time only when a claim failed. | `test_loop.py::TestRunVerificationLoop::test_all_pass_round_1_no_feedback_round` (32: one call when every claim passes); `test_round_1_failures_all_fixed_by_feedback_round` (65: two calls after failures). |
+
+
+## SYS-REQ-048
+
+Verdict: **Verified**.
+
+| Condition | Evidence |
+|-----------|----------|
+| Each of the three modes has a software requirement. | `srs.md` lines 73–75: [[INST-REQ-034]] (GitHub), [[INST-REQ-035]] (local-only), [[INST-REQ-036]] (GitLab). |
+| Each of the three modes has a test case. | `test-plan.md` lines 70–72: [[INST-TC-029]], [[INST-TC-030]], [[INST-TC-031]], implemented by `test_installer_runners.py` `TestForgeRegistration` (69), `TestLocalOnly` (199), `TestGitlab` (234). |
+| The unit tests pass. | The workstation run and CI run 47314029684 above: `OK`. |
+
+
+## SYS-REQ-051
+
+Verdict: **Partial**.
+
+| Condition | Evidence |
+|-----------|----------|
+| The generated `.wsb` has `Networking` `Default`, those five elements `Disable`, `ProtectedClient` `Enable`, 4096 MB, and a `LogonCommand` that opens Microsoft Edge at the configured workstation URL as in the configuration the commander validated on 2026-12-01. | `test_concentrator_surfaces.py::TestWsb` (328–342: equals the validated `.wsb` exactly; 347–353: no `MappedFolders`, five `Disable`, `Enable`, 4096). |
+| Without the verified kit, VS Code or Node it has no `MappedFolders`. | `test_concentrator_persona.py::TestWsb` (255–267: equals the v0.1.1 `.wsb`). |
+| With them it maps exactly those four folders. | `test_concentrator_persona.py::TestWsb` (214–219: the four folders and their read-only flags; 222: the `LogonCommand`). |
+| The canonical folder read-only as a fifth only while `persona_canonical` is true and the folder is built. | `test_concentrator_persona.py::TestWsb` (237–242, 247–252); `TestOpenSandbox` (312–316). |
+| Never a drive root, profile, `Program Files`, Windows or TEMP folder, nor a folder that holds the concentrator's data. | `test_concentrator_persona.py::TestWsb` (271–274). Inspection [I-051](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-051-folders-that-may-not-be-mapped) of `mappable` with `USERPROFILE=/x/home`, `LOCALAPPDATA=/x/home/local`, `ProgramFiles=/x/pf`, `ProgramFiles(x86)=/x/pf86`, `SystemRoot=/x/win`, `TEMP`/`TMP=/x/tmp`, data `/x/home/local/Ecosystem`: `False` for `/`, `/x/home`, `/x`, `/x/pf`, `/x/pf86`, `/x/win`, `/x/tmp`, `/x/home/local`, `/x/home/local/Ecosystem`; `True` for `/x/pf/Microsoft VS Code`, `/x/home/local/Programs/Microsoft VS Code`, `/x/nodejs`. |
+
+Not shown: D, the Workstation entry opened on the laptop from this build. A recorded run that opens the entry and shows the session's settings would show it.
+
+Re-checked on 2026-12-04 against [K18](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20134581) ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)); it stays **Partial**. K18 shows, on the laptop with the `concentrator-v0.3.0` build and `persona_canonical` true, that the persona entry started the sandbox of this row with the canonical folder mapped: the line "matches the manifest" comes only after `summary.txt` is checked inside the sandbox against the manifest (`test_concentrator_persona.py` 407–421), and the run reached the sandbox over SSH. It does not open the *Workstation Open WebUI (Sandbox)* entry or Microsoft Edge at the workstation URL, and it records none of the session's settings: `Networking`, the five redirections off, `ProtectedClient`, the memory, or which folders are mapped read-only. Those stay open.
+
+
+## SYS-REQ-052
+
+Verdict: **Partial**.
+
+| Condition | Evidence |
+|-----------|----------|
+| After a `shortcuts` run, the entry opens the configured `thirdparty_owui_url`. | `test_concentrator_surfaces.py::TestShortcuts` (394: `Laptop Open WebUI.url` holds the configured URL). |
+| After an install, the same. | `test_concentrator_surfaces.py::TestNsis` (494: the installer runs `shortcuts`). |
+| When the URL is removed from the configuration, the next run removes the entry. | `test_concentrator_surfaces.py::TestShortcuts` (422–429). |
+
+Not shown: D, an install on the laptop from this build that leaves the entry at the configured URL.
+
 
 ## SYS-REQ-053
 
@@ -48,87 +113,6 @@ The first and third conditions are shown below, but "the status files are writte
 | The workstation command runs only `systemctl is-active`, `systemctl list-units`, one loopback GET and `df`, and never restarts a service or connects to PostgreSQL. | `test_concentrator.py::TestWorkstation::test_the_remote_command_only_reads` (314–319). Inspection [I-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-056-the-command-run-on-the-workstation): `collectors.remote_script("open-webui.service", 11434)` prints `echo @@owui; systemctl is-active open-webui.service; echo @@pg; systemctl list-units --type=service --all --no-legend --plain 'postgresql*'; echo @@ollama; curl -s --max-time 5 http://127.0.0.1:11434/api/version \|\| echo curl exit $?; echo; echo @@df; df -h /`. |
 | The status files are written only beside the local configuration. | **Fails.** `status --html PATH` (`concentrator/cli.py` 31–32) also writes the page to any path given; `TestCli` (901) passes `--html <dir>/copy.html` and does not assert against it. The default status folder alone is shown by `test_concentrator.py::TestConfig::test_paths_are_absolute_and_follow_localappdata_and_the_override` (101–102) and `TestCli::test_status_json_writes_both_files` (904–907). |
 | The committed example configuration holds no host name, address, user name or local path. | `test_concentrator.py::TestConfig::test_example_config_has_every_key_and_no_real_host` (125–132); `concentrator.example.json` holds only placeholders (`workstation`, `*.example`, `example-owner`, `example-user`). |
-
-
-## SYS-REQ-057
-
-Verdict: **fails; stays `specified`**.
-
-| Condition | Evidence |
-|-----------|----------|
-| The installer requests user level only; its full choice, the default, installs into `%LOCALAPPDATA%\Programs\EcosystemConcentrator`. | `test_concentrator_surfaces.py::TestNsis` (488–490: user level, `InstallDir`, no `HKLM`). |
-| It registers its uninstaller under `HKCU`. | `concentrator/nsis/concentrator.nsi` lines 98–105 `WriteRegStr HKCU "${UNINST_KEY}"` (line 16); `TestNsis` (496: `DeleteRegKey HKCU`). No test asserts the `WriteRegStr HKCU` lines. |
-| Its uninstaller stops the server the installation started. | `TestNsis` (497–501, 503–508). |
-| … and leaves only the configuration file. | **Fails.** `test_concentrator_surfaces.py` line 455 asserts that `["concentrator.json", "secrets"]` remain and line 456 that the persona's SSH key stays, as SYS-REQ-058 requires. The two rows conflict. |
-| A newer version installed over an older one stops the older server and replaces every file. | `TestNsis` (503–508: the server stops before files change; `RMDir` before reinstall). |
-| `python -m concentrator.kit verify` passes for the released kit. | `TestKit` (559–565). Inspection [I-057](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-057-kit-verify-on-the-released-kit) on the workstation: the `concentrator-v0.3.0` assets `concentrator-installer.exe` and `SHA256SUMS` in a folder named `9c772d672bbe`: `python3 -m concentrator.kit verify ../9c772d672bbe` prints `OK`, exit 0. |
-
-[ecosystem#45](https://github.com/svelderrainruiz/ecosystem/issues/45) tracks this failure: the conflict with SYS-REQ-058, CI's NSIS 3.09 and the laptop demonstration.
-
-Not shown either: D, a silent install and uninstall on the laptop. The offline Windows Sandbox run in [#30](https://github.com/svelderrainruiz/ecosystem/issues/30) left only `concentrator.json`, but it is not the laptop. CI builds with `nsis` 3.09 from apt, not the 3.10 that `installer/pins.json` pins.
-
-
-## SYS-REQ-058
-
-Verdict: **Partial**.
-
-| Condition | Evidence |
-|-----------|----------|
-| The entry attaches to the sandbox it started (exchange heartbeat) or starts one. | `test_concentrator_persona.py::TestPersonaRun` (372–394: starts one; 502–514: reuses on heartbeat). |
-| It runs the bridge self-test and the prompt "Show the benchmark series" with the configured model (default `qwen3:8b`). | `TestPersonaRun` (372–394: self-test and the model); default at 580. Prompt by inspection [I-058](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-058-the-persona-prompt): `concentrator/persona.py` line 48 is `PROMPT = "Show the benchmark series"`. |
-| It compares the viewer's `seriesHash` with a direct `get_benchmark_series` call, and prints the sandbox IP, both receipts, the match line and `PASS` or `FAIL`. | `TestPersonaRun` (372–394: IP, receipts, match line, `PASS`; 396–400: `FAIL`). |
-| A sandbox it did not start makes it fail within 90 s. | `TestPersonaRun` (494–500). |
-| It creates the per-user SSH key only when it is missing. | `test_concentrator_persona.py` (276–284). |
-| The uninstaller keeps that key. | `test_concentrator_surfaces.py` (455–456). |
-
-Not shown: D, one end-to-end run on the laptop from the built kit (the `concentrator-v0.3.0` installer).
-
-
-## SYS-REQ-059
-
-Verdict: **Verified**.
-
-| Condition | Evidence |
-|-----------|----------|
-| Each kit file's URL is a GitHub release-asset URL. | `test_concentrator_persona.py` (121–125). |
-| Transient HTTP or transport failures allow up to three timestamped attempts from the original URL with short backoff. | `test_concentrator_persona.py` (151–158: three attempts, sleep 1 then 2, the original URL; 160–170; 480–491: timestamps). |
-| A size or SHA-256 mismatch is deleted without retry. | `test_concentrator_persona.py` (140–147: one call, nothing left). |
-| A redirect away from `https` is refused. | `test_concentrator_persona.py` (148–149, 185–193). |
-| The sandbox's logon script checks every kit file against the manifest again. | Inspection [I-059](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-059-the-logon-script-checks-the-kit-against-its-pins) with `pwsh` 7.6.1, lines 18–26 of `concentrator/sandbox/sandbox-logon.ps1` with stub `Step`/`Fail`: `all three files as pinned: exit 0: kit: every file matches its pin`; `openssh.bin changed: exit 1: ERROR: kit file openssh.bin does not match its pin`; `openssh.bin missing: exit 1: ERROR: kit file openssh.bin is missing`. The test (293) asserts only that `Get-FileHash` is present. |
-| The uninstaller removes the kit cache. | `test_concentrator_surfaces.py` (455, 499–500). |
-
-
-## SYS-REQ-060
-
-Verdict: **fails; stays `specified`**.
-
-| Condition | Evidence |
-|-----------|----------|
-| A private repository's `owner/repo` and bare name (in any case, also inside a dotted or hyphenated identifier) become its alias or `PRIVATE_n`, on the page, in `status.json`, in the status files and on the command line. | `test_concentrator.py::TestPublicAliases` (743–748; 753–768, with a dotted identifier at 762–763; 782–791; 859–875: the command line and both files); `test_concentrator_surfaces.py` (171–183). |
-| Its release shows only as `yes` or `none`. | **Fails.** `concentrator/masking.py` line 27 `KEEP_RELEASE = ("none", "unknown", "yes")` and `render.py` line 120 keep `unknown`. Inspection [I-060a](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-060a-the-public-view-of-a-private-release), masking a private row with release `none`, `unknown` and `v1`: `[('PRIVATE_1', 'none'), ('PRIVATE_1', 'unknown'), ('PRIVATE_1', 'yes')]`. No test asserts `none` (line 756 shows `v1` becoming `yes`). [ecosystem#46](https://github.com/svelderrainruiz/ecosystem/issues/46) tracks this failure. |
-| The handoff heading shows the alias instead of the issue number. | `TestPublicAliases::test_a_hidden_handoff_still_has_no_issue_number_in_its_heading` (775–777). |
-| PR, issue and comment numbers and links are removed. | `TestPublicAliases` (753–768). |
-| Public repositories stay named. | `TestPublicAliases` (782–791; 875). |
-| The full view is unchanged. | `TestPublicAliases::test_the_full_view_is_unchanged` (851–857). |
-| No alias or abstract is committed. | Inspection [I-060b](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-060b-the-committed-aliases) (`git grep` at `9c772d6`): the only committed alias is the placeholder `example-owner/member-example` → `PROJECT_EXAMPLE` (`concentrator.example.json` lines 15–16, `concentrator/README.md` lines 272–273); the default is `{}` (`concentrator/config.py` line 27). |
-
-
-## SYS-REQ-061
-
-Verdict: **Verified**.
-
-| Condition | Evidence |
-|-----------|----------|
-| The full concentrator stays the default choice, and a silent `/S` install still installs it. | `test_concentrator_partner.py` (104–111). |
-| The second choice, or `/S /PARTNER`, … | `test_concentrator_partner.py` (92–102, 113–130). |
-| … needs no Python and runs a Windows PowerShell 5.1 script … | `test_concentrator_partner.py` (140: `WindowsPowerShell\v1.0` only, no Python; 418–426: no syntax newer than 5.1). |
-| … that downloads the pinned `vsix` asset only from its GitHub release URL … | `test_concentrator_partner.py` (320, 402–416). |
-| … over TLS 1.2 … | Inspection [I-061](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-061-the-security-protocol-of-the-partner-script): `concentrator/partner/install-lba.ps1` line 14 is `[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12`. No test asserts it. |
-| … with up to three attempts for transient HTTP or transport failures. | `test_concentrator_partner.py` (362–377). |
-| It runs `code.cmd --install-extension <file> --force` and checks that `code.cmd --list-extensions --show-versions` lists `svelderrainruiz.labview-benchmark-actor@<pinned version>`. | `test_concentrator_partner.py` (321). |
-| … and deletes the download. | `test_concentrator_partner.py` (317, 323). |
-| CI `makensis -WX concentrator.nsi`. | CI run 47314029684: succeeded. |
-| D: the operator's partner run on the laptop (K6). | [discussion #25, K6](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20130257) and its [result](https://github.com/svelderrainruiz/ecosystem/discussions/25#discussioncomment-20130381): "K6 result … **PASS**"; the extension "now comes from the VSIX", "the pinned file". It ran `concentrator-v0.2.0`; `git diff --stat concentrator-v0.2.0 9c772d6 -- concentrator/partner concentrator/sandbox-kit.json` prints nothing, and `git diff concentrator-v0.2.0 9c772d6 -- concentrator/nsis/concentrator.nsi` leaves the partner section unchanged: it changes only `VERSION`, the `canonical.py` `File` line and two uninstall lines. |
 
 ---
 

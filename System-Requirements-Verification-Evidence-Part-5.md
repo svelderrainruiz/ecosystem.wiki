@@ -1,421 +1,134 @@
-# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 5 of 7)
+# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 5 of 8)
 
-### I-051: folders that may not be mapped
+## SYS-REQ-002
 
-Row: [SYS-REQ-051](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-051). Ran on the workstation; exit code 0.
+Verdict: **Verified** at ecosystem `30d0d00` and ecosystem-site `de1f62d` ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)). At `9c772d6` it failed, because its statement listed only counts, export times and rule names ([ecosystem#47](https://github.com/svelderrainruiz/ecosystem/issues/47)). Since `30d0d00` the statement names what a private member shows, and the fit criterion names the two allowlists of `scripts/check-site.mjs`. A fresh clone of ecosystem-site's `main` is still at `de1f62d`, so batch 2's runs below are at the same commit.
 
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-051.py
-```
+| Condition | Evidence |
+|-----------|----------|
+| `npm run build` in ecosystem-site fails when a private member's `src/data/members.json` entry holds a key outside `id, name, role, visibility, rules, summary`. | `scripts/check-site.mjs` at `de1f62d`, line 117 `for (const m of members.filter((x) => x.visibility === 'private'))`, line 121 `const extraMember = Object.keys(m).filter((k) => !['id', 'name', 'role', 'visibility', 'rules', 'summary'].includes(k));` and line 122, which fails on any such key. Inspection [I-002](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-002-the-site-check-on-a-private-member-with-another-field): `remote` on `mprr` and `revision` on `repo-standards-review` each give `EXIT 1`. `npm run build` ends with `node scripts/check-site.mjs`, which `npm run check` runs alone (`package.json` lines 14–15). |
+| … or its `src/data/status.json` entry a key outside `id, exported, scopes, edges, lastExport`. | Lines 118–120: `const extra = Object.keys(s ?? {}).filter((k) => !['id', 'exported', 'scopes', 'edges', 'lastExport'].includes(k));` fails on any such key. I-002: `ref` on `mprr` gives `EXIT 1`. |
+| … and passes on the published site. | The unmutated `npm run build` at `de1f62d` exits 0, and its 15 HTML pages are byte-identical to the published pages (SYS-REQ-022). Pages run 47334717086 logs the same check line. |
 
-`i-051.py`:
-
-```python
-"""SYS-REQ-051: `persona.mappable` refuses a drive root, a profile-level folder and a folder that holds the data."""
-from concentrator import persona
-
-ENV = {"USERPROFILE": "/x/home", "LOCALAPPDATA": "/x/home/local", "ProgramFiles": "/x/pf", "ProgramFiles(x86)": "/x/pf86",
-       "SystemRoot": "/x/win", "TEMP": "/x/tmp", "TMP": "/x/tmp"}
-DATA = "/x/home/local/Ecosystem"
-FOLDERS = ("/", "/x/home", "/x", "/x/pf", "/x/pf86", "/x/win", "/x/tmp", "/x/home/local", "/x/home/local/Ecosystem",
-           "/x/pf/Microsoft VS Code", "/x/home/local/Programs/Microsoft VS Code", "/x/nodejs")
-
-for folder in FOLDERS:
-    print(persona.mappable(folder, DATA, ENV), folder)
-```
-
-Output:
+The allowed keys are the statement's fields: `id` its identifier, `name` its name, `role` a one-line role, `visibility`, `rules` its rule names, `summary` the link to its public summary page, `scopes` and `edges` its counts, `exported` whether it is exported, and `lastExport` its export time. The two private members at `de1f62d` hold exactly these keys (each `members.json` entry, then its `status.json` entry, printed with Python's `json.dumps` from the fresh clone):
 
 ```
-False /
-False /x/home
-False /x
-False /x/pf
-False /x/pf86
-False /x/win
-False /x/tmp
-False /x/home/local
-False /x/home/local/Ecosystem
-True /x/pf/Microsoft VS Code
-True /x/home/local/Programs/Microsoft VS Code
-True /x/nodejs
+{"id": "repo-standards-review", "name": "repo-standards-review (RSR)", "role": "The standard every member is assessed against", "visibility": "private", "rules": ["rsr/ecosystem-wiki-standard@8", "rsr/registry-snapshot@1"], "summary": "/members/rsr-summary/"}
+[{"id": "repo-standards-review", "exported": true, "scopes": {"software": 76, "system": 26, "test": 83}, "edges": 116, "lastExport": "2026-11-19T19:11:47Z"}]
+{"id": "mprr", "name": "mprr", "role": "The manual procedure record/replay transport, aligned to LBA's shared contract", "visibility": "private", "rules": ["rsr/ecosystem-wiki-standard", "rsr/wiki-profile@2", "observation check"], "summary": "/members/mprr-summary/"}
+[{"id": "mprr", "exported": true, "scopes": {"software": 184, "test": 148}, "edges": 382, "lastExport": "2026-11-19T18:34:48Z"}]
 ```
 
+ecosystem-site's README line 45 and the comment at `check-site.mjs` line 116 still say "counts, export times and rule names"; #47 asks for the README to follow the statement.
 
-### I-053: an unknown reason is one line
+At `9c772d6` the evidence was:
 
-Row: [SYS-REQ-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-053). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-053.py
-```
-
-`i-053.py`:
-
-```python
-"""SYS-REQ-053: an `unknown` reason is one line."""
-import json
-
-from concentrator import collectors
-
-print(json.dumps(collectors.unknown("line one\nline two\r\n  line three")))
-```
-
-Output:
+| Condition | Evidence |
+|-----------|----------|
+| `npm run build` in ecosystem-site fails when a private member's entry holds any other field. | **Fails for four fields.** "Other" means other than the statement's "counts, export times and rule names". `scripts/check-site.mjs` lines 116–123 at `de1f62d` fail a private member whose `members.json` entry holds a key outside `id, name, role, visibility, rules, summary`, or whose `status.json` entry holds a key outside `id, exported, scopes, edges, lastExport`. So `name`, `role`, `visibility` and `summary` pass in `members.json`, and the statement does not list them. For other fields the check fails, as the three runs below show (inspection [I-002](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-002-the-site-check-on-a-private-member-with-another-field): one unmutated build, then `npm run check` on that build after each change). `npm run build` is `astro build && node scripts/render-briefing-pdf.mjs && node scripts/check-site.mjs` (`package.json`). |
+| … and passes on the published site. | The unmutated `npm run build` at `de1f62d` exits 0, and its 15 HTML pages are byte-identical to the published pages (SYS-REQ-022). Pages run 47334717086 logs the same check line. |
 
 ```
-{"state": "unknown", "reason": "line one line two line three"}
+$ npm run build            # unmutated, de1f62d
+check-site: 15 pages, links and anchors resolve, no leaks found
+EXIT 0
+$ npm run check            # src/data/members.json: mprr + "remote": "https://example.invalid/mprr"
+check-site: 1 finding(s)
+  src/data/members.json: private member mprr carries remote
+EXIT 1
+$ npm run check            # src/data/members.json: repo-standards-review + "revision": "0000000"
+check-site: 1 finding(s)
+  src/data/members.json: private member repo-standards-review carries revision
+EXIT 1
+$ npm run check            # src/data/status.json: mprr + "ref": "develop"
+check-site: 1 finding(s)
+  src/data/status.json: private member mprr carries ref
+EXIT 1
 ```
 
 
-### I-056: the command run on the workstation
+## SYS-REQ-003
 
-Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the workstation; exit code 0.
+Verdict: **stays `specified`**. [ecosystem#44](https://github.com/svelderrainruiz/ecosystem/issues/44) tracks it.
 
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-056.py
-```
+The statement asks for conformance to `rsr/ecosystem-wiki-standard@8`, but the reference checker at `946469e` implements `rsr/ecosystem-wiki-standard@4`: `tools/wiki/ProjectBuddy.Wiki/Standard.cs` line 9 (`public const string Id = "rsr/ecosystem-wiki-standard@4";`), `tools/wiki/README.md` line 52 and `CHANGELOG.md` line 23. So the runs below show what `@4` accepts, not `@8`.
 
-`i-056.py`:
+| Condition | Evidence |
+|-----------|----------|
+| For each public member's wiki head, the reference checker accepts the state in `seed`. | The six public members of the SyRS Members table each have a wiki (`gh api repos/<owner>/<repo> --jq '"\(.full_name) \(.visibility) has_wiki=\(.has_wiki)"'`). `seed` exits 0 with `ingested` for each, in the table below. |
+| `project --commit` reports 0 findings with exit 0. | `project --commit` exits 0 with `problemCount`, `wikiProblemCount` and `architectureProblemCount` 0 for each, and reports `standard: {"id": "rsr/ecosystem-wiki-standard@4", …}`. |
 
-```python
-"""SYS-REQ-056: the command the concentrator runs on the workstation."""
-from concentrator import collectors
-
-print(collectors.remote_script("open-webui.service", 11434))
-```
-
-Output:
-
-```
-echo @@owui; systemctl is-active open-webui.service; echo @@pg; systemctl list-units --type=service --all --no-legend --plain 'postgresql*'; echo @@ollama; curl -s --max-time 5 http://127.0.0.1:11434/api/version || echo curl exit $?; echo; echo @@df; df -h /
-```
-
-
-### I-057: kit verify on the released kit
-
-Row: [SYS-REQ-057](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-057). Ran on the workstation; exit code 0.
+| Member wiki | Head (commit date) | `seed` | `project --commit` exit | Problem counts |
+|---|---|---|---|---|
+| VITechnologies/projectbuddy | `bb6a661` (2026-11-20) | exit 0, `ingested`, 358 files | 0 | 0 / 0 / 0 |
+| svelderrainruiz/labview-benchmark-actor | `dbbf043` (2026-12-04) | exit 0, `ingested`, 429 files | 0 | 0 / 0 / 0 |
+| svelderrainruiz/vi-history-suite | `2b237e0` (2026-11-20) | exit 0, `ingested`, 382 files | 0 | 0 / 0 / 0 |
+| svelderrainruiz/lbabus | `bc555c3` (2026-11-19) | exit 0, `ingested`, 18 files | 0 | 0 / 0 / 0 |
+| svelderrainruiz/repo-standards-review-consumer-kit | `a7df0a0` (2026-11-19) | exit 0, `ingested`, 1 file | 0 | 0 / 0 / 0 |
+| svelderrainruiz/ecosystem | `56b9906` (2026-11-25) | exit 0, `ingested`, 176 files | 0 | 0 / 0 / 0 |
 
 ```
-$ bash ../inspect/i-057.sh
+===== projectbuddy
+wiki: https://github.com/VITechnologies/projectbuddy.wiki.git head bb6a661db866eaded1e7de6c10462fc2b0e8020a (2026-11-20T05:02:05-07:00)
+seed exit 0
+{"commit":"bb6a661db866eaded1e7de6c10462fc2b0e8020a",...,"status":"ingested","files":358,...}
+project --commit exit 0
+standard: {"id": "rsr/ecosystem-wiki-standard@4", "rsrRelease": "v0.8.0", "rsrCommit": "d4d022b92f1c5a8bedd4995aab8ca6d65b678e93"}
+problemCount: 0
+wikiProblemCount: 0
+architectureProblemCount: 0
+exportable: true
 ```
 
-`i-057.sh`:
-
-```bash
-# SYS-REQ-057: `python -m concentrator.kit verify` on the released kit of concentrator-v0.3.0.
-set -u
-kit=../9c772d672bbe
-rm -rf "$kit"
-mkdir "$kit"
-gh release download concentrator-v0.3.0 --repo svelderrainruiz/ecosystem \
-  --pattern concentrator-installer.exe --pattern SHA256SUMS --dir "$kit"
-ls "$kit"
-cat "$kit/SHA256SUMS"
-PYTHONPATH=. python3 -B -m concentrator.kit verify "$kit"
-echo "exit $?"
-rm -rf "$kit"
-```
-
-Output:
-
-```
-SHA256SUMS
-concentrator-installer.exe
-2cfff1ebd32b4fdc3f022e7b275f5628e87ef708c05ee4bf74697da2ba7fed16  concentrator-installer.exe
-OK
-exit 0
-```
+The other five runs print the same lines with their own head, file count and `problemCount: 0`, `wikiProblemCount: 0`, `architectureProblemCount: 0`.
 
 
-### I-058: the persona prompt
+## SYS-REQ-007
 
-Row: [SYS-REQ-058](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-058). Ran on the workstation; exit code 0.
+Verdict: **`Verified`**, on the first push to `main` after [#41](https://github.com/svelderrainruiz/ecosystem/pull/41) merged.
 
-```
-$ git show 9c772d6:concentrator/persona.py | sed -n 48p
-```
+| Condition | Evidence |
+|-----------|----------|
+| A push to `main` is processed by the RSR consumer kit's `wiki_generate.py`. | The merge of #41 pushed `main` to `c4dfe8d5a55b54391a88dce736926f9f8306a76b` at 2026-12-04T13:20:35Z. Run [47342820078](https://github.com/svelderrainruiz/ecosystem/actions/runs/47342820078) (`wiki`, event `push`, head `c4dfe8d`) succeeded: `wiki-validate` and `wiki-publish` both `success`. Its generator printed `"pages": 187` and `"problem_count": 0`, and the job printed `published wiki: 4a3a45de51b451a35e73f15154a95735e61140f5`. |
+| The wiki is regenerated from that `main` commit. | The wiki's head is `4a3a45d`, committed at 2026-12-04T13:21:24Z with the message `Generate from docs/ at c4dfe8d5a55b54391a88dce736926f9f8306a76b`. Its parent is `56b9906` (25 Nov), the stale wiki of #35. |
+| `wiki_generate.py --check` on a clone of the wiki reports no drift against that commit (exit 0). | On the laptop, `git -c core.autocrlf=false clone https://github.com/svelderrainruiz/ecosystem.wiki.git`, then `python .repo-standards-review/wiki_generate.py --check <clone>` in a checkout of `c4dfe8d` printed `"problem_count": 0`, `"drift": []`, `"drift_count": 0` and exited 0. The publish job runs the same check on its own fresh clone. |
 
-Output:
-
-```
-PROMPT = "Show the benchmark series"
-```
+A clone made with Windows' `core.autocrlf=true` reports drift on all 188 files, because the check compares bytes and that setting rewrites line endings to CRLF. The check is run on a clone with LF line endings, as the publish job's Linux runner makes.
 
 
-### I-059: the logon script checks the kit against its pins
+## SYS-REQ-008
 
-Row: [SYS-REQ-059](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-059). Ran on the workstation; exit code 0.
+Verdict: **stays `specified`**. [ecosystem#44](https://github.com/svelderrainruiz/ecosystem/issues/44) tracks it, as for SYS-REQ-003: the checker implements `@4`, the statement names `@8`.
+
+| Condition | Evidence |
+|-----------|----------|
+| For the wiki head, the reference checker accepts the state in `seed`. | Ecosystem wiki head `56b9906da641afb40c10df5705c9042ce648706e`: `seed exit 0`, `"status":"ingested","files":176`. |
+| `project --commit` reports 0 findings with exit 0. | `project --commit exit 0`; `problemCount: 0`, `wikiProblemCount: 0`, `architectureProblemCount: 0`. |
+
+The wiki head `56b9906` is from 2026-11-25 and was older than `main`; since #41 merged, the wiki is regenerated on each push (SYS-REQ-007, wiki `4a3a45d`).
+
+
+## SYS-REQ-009
+
+Verdict: **fails; stays `specified`**. The generator cannot write the `system` scope until repo-standards-review#1 ships.
+
+| Condition | Evidence |
+|-----------|----------|
+| The page count in `system-requirements/` equals the `SYS-REQ` row count. | **Fails.** The ecosystem wiki at `56b9906` has 0 files under `system-requirements/`; the SyRS has 66 `SYS-REQ` rows. `.wiki-generator.json` and the wiki's `.wiki-profile.json` declare only the `software` and `test` scopes. |
+| Each page has the ten sections of the standard's `system` scope in order. | No page exists to inspect. |
+
+Inspection [I-009](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-009-the-wiki-has-no-system-requirement-page):
 
 ```
-$ pwsh -NoProfile -File ../inspect/i-059.ps1
+$ bash ../inspect/i-009.sh
+    102 software-requirements/
+     58 tests/
+     16 (top level)
+system-requirements entries: 0
+SYS-REQ rows in syrs.md@9c772d6: 66
 ```
 
-`i-059.ps1`:
-
-```powershell
-# SYS-REQ-059: the sandbox logon script checks every kit file against the manifest again.
-# Runs lines 18-26 of concentrator/sandbox/sandbox-logon.ps1, read from the checkout, against a kit of three files,
-# with stub Step and Fail (the real ones also write a timestamp and stop a transcript).
-$ErrorActionPreference = 'Stop'
-$lines = Get-Content -LiteralPath 'concentrator/sandbox/sandbox-logon.ps1'
-$check = $lines[17..25] -join "`n"
-Write-Output 'lines 18-26:'
-Write-Output $check
-$scratch = Join-Path (Resolve-Path '..') 'i-059'
-if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
-$stubs = @'
-function Step($m) { Write-Output $m }
-function Fail($m) { Step "ERROR: $m"; exit 1 }
-'@
-$names = [ordered]@{ vsix = 'ext.vsix'; openssh = 'openssh.bin'; lbabus = 'lbabus.exe' }
-foreach ($case in 'all three files as pinned', 'openssh.bin changed', 'openssh.bin missing') {
-    $kit = Join-Path $scratch ($case -replace ' ', '-')
-    New-Item -ItemType Directory -Force $kit | Out-Null
-    $pins = foreach ($role in $names.Keys) {
-        $p = Join-Path $kit $names[$role]
-        Set-Content -NoNewline -LiteralPath $p -Value "content of $role"
-        [ordered]@{ role = $role; name = $names[$role]; sha256 = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() }
-    }
-    @{ files = @($pins) } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $kit 'sandbox-kit.json')
-    if ($case -eq 'openssh.bin changed') { Add-Content -LiteralPath (Join-Path $kit 'openssh.bin') -Value 'x' }
-    if ($case -eq 'openssh.bin missing') { Remove-Item -LiteralPath (Join-Path $kit 'openssh.bin') }
-    $script = Join-Path $scratch "$($case -replace ' ', '-').ps1"
-    Set-Content -LiteralPath $script -Value ("`$Kit = '$kit'`n" + $stubs + "`n" + $check + "`n")
-    $out = & pwsh -NoProfile -File $script
-    Write-Output "${case}: exit ${LASTEXITCODE}: $($out -join ' | ')"
-}
-Remove-Item -Recurse -Force $scratch
-```
-
-Output:
-
-```
-lines 18-26:
-$Pins = (Get-Content "$Kit\sandbox-kit.json" -Raw | ConvertFrom-Json).files
-$File = @{}
-foreach ($f in $Pins) {
-    $p = Join-Path $Kit $f.name
-    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { Fail "kit file $($f.name) is missing" }
-    if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $f.sha256.ToUpperInvariant()) { Fail "kit file $($f.name) does not match its pin" }
-    $File[$f.role] = $p
-}
-Step 'kit: every file matches its pin'
-all three files as pinned: exit 0: kit: every file matches its pin
-openssh.bin changed: exit 1: ERROR: kit file openssh.bin does not match its pin
-openssh.bin missing: exit 1: ERROR: kit file openssh.bin is missing
-```
-
-
-### I-060a: the public view of a private release
-
-Row: [SYS-REQ-060](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-060). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-060a.py
-```
-
-`i-060a.py`:
-
-```python
-"""SYS-REQ-060: the public view of a private repository's release `none`, `unknown` and `v1`.
-
-With no visibility lookup every repository is private (masking.RepoMask fails closed)."""
-from concentrator import masking, render
-
-CFG = {"members": ["acme/secret"]}
-shown = []
-for release in ("none", "unknown", "v1"):
-    doc = {"sections": {"members": {"state": "ok", "rows": [{"repo": "acme/secret", "state": "ok", "release": release}]}}}
-    row = render.public(doc, masking.RepoMask(CFG))["sections"]["members"]["rows"][0]
-    shown.append((row["repo"], row["release"]))
-print(shown)
-```
-
-Output:
-
-```
-[('PRIVATE_1', 'none'), ('PRIVATE_1', 'unknown'), ('PRIVATE_1', 'yes')]
-```
-
-
-### I-060b: the committed aliases
-
-Row: [SYS-REQ-060](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-060). Ran on the workstation; exit code 0.
-
-```
-$ bash ../inspect/i-060b.sh
-```
-
-`i-060b.sh`:
-
-```bash
-# SYS-REQ-060: every place that sets public_aliases at 9c772d6 (tests excluded), and the two committed values.
-git grep -n '"public_aliases"' 9c772d6 -- ':!tests'
-git show 9c772d6:concentrator/README.md | sed -n 272,274p
-git show 9c772d6:concentrator/concentrator.example.json | sed -n 15,16p
-```
-
-Output:
-
-```
-9c772d6:concentrator/README.md:272:"public_aliases": {
-9c772d6:concentrator/concentrator.example.json:15:  "public_aliases": {"example-owner/member-example": {"name": "PROJECT_EXAMPLE",
-9c772d6:concentrator/config.py:27:    "public_aliases": {},
-9c772d6:concentrator/config.py:130:    check_aliases(cfg["public_aliases"])
-9c772d6:concentrator/masking.py:69:    for repo, entry in ((cfg or {}).get("public_aliases") or {}).items():
-"public_aliases": {
-  "example-owner/member-example": {"name": "PROJECT_EXAMPLE", "abstract": "One line that tells an audience what the project is"}
-}
-  "public_aliases": {"example-owner/member-example": {"name": "PROJECT_EXAMPLE",
-                                                      "abstract": "One line that tells an audience what the project is"}},
-```
-
-
-### I-061: the security protocol of the partner script
-
-Row: [SYS-REQ-061](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-061). Ran on the workstation; exit code 0.
-
-```
-$ git show 9c772d6:concentrator/partner/install-lba.ps1 | sed -n 14p
-```
-
-Output:
-
-```
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-```
-
-
-### I-064: a commit with no parent from the owner
-
-Row: [SYS-REQ-064](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-064). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-064.py
-```
-
-`i-064.py`:
-
-```python
-"""SYS-REQ-064: the owner's pull request with a commit that has no parent fails, and that commit is not scanned.
-
-A throwaway repository beside the checkout: `main` has one commit (the base); the head is a commit with no parent that
-adds partners/owner/notes.md holding an e-mail address, which a scan would report."""
-import os
-import subprocess
-import sys
-import tempfile
-
-ENV = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-       "GIT_AUTHOR_NAME": "Owner", "GIT_AUTHOR_EMAIL": "owner@example.invalid", "GIT_AUTHOR_DATE": "2026-12-04T12:00:00Z",
-       "GIT_COMMITTER_NAME": "Owner", "GIT_COMMITTER_EMAIL": "owner@example.invalid",
-       "GIT_COMMITTER_DATE": "2026-12-04T12:00:00Z"}
-
-
-def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], env=ENV, check=True, capture_output=True, text=True).stdout.strip()
-
-
-def write(repo, path, text):
-    os.makedirs(os.path.dirname(os.path.join(repo, path)) or repo, exist_ok=True)
-    with open(os.path.join(repo, path), "w", encoding="ascii", newline="\n") as f:
-        f.write(text)
-
-
-with tempfile.TemporaryDirectory(dir="..") as repo:
-    git(repo, "init", "-q", "-b", "main")
-    write(repo, "README.md", "base\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "base")
-    base = git(repo, "rev-parse", "HEAD")
-    git(repo, "checkout", "-q", "--orphan", "root")
-    write(repo, "partners/owner/notes.md", "contact: someone@example.com\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "a commit with no parent")
-    head = git(repo, "rev-parse", "HEAD")
-    print(f"base {base[:7]}, head {head[:7]}, parents of the head: {git(repo, 'rev-list', '--parents', '-n', '1', head).split()[1:]}")
-    r = subprocess.run([sys.executable, "-B", "tools/partner_check.py", "--author", "svelderrainruiz", "--author-type", "User",
-                        "--author-permission", "admin", "--owner", "svelderrainruiz", "--base", base, "--head", head,
-                        "--repo", repo], capture_output=True, text=True)
-    print(r.stdout + r.stderr, end="")
-    print(f"exit {r.returncode}")
-```
-
-Output:
-
-```
-base 642443b, head cf77c66, parents of the head: []
-author "svelderrainruiz": the repository owner
-commit cf77c66: a commit with no parent, which is not checked; rebase the branch on the base branch
-1 finding; PARTNERS.md says what a partner's pull request may hold
-exit 1
-```
-
-
-### I-065: a file the owner adds under partners
-
-Row: [SYS-REQ-065](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-065). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-065.py
-```
-
-`i-065.py`:
-
-```python
-"""SYS-REQ-065: the check scans a file that the owner's commit adds under partners/.
-
-A throwaway repository beside the checkout: the base commit, then one commit (one parent) that adds
-partners/owner-notes.md with an e-mail address on line 1."""
-import os
-import subprocess
-import sys
-import tempfile
-
-ENV = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-       "GIT_AUTHOR_NAME": "Owner", "GIT_AUTHOR_EMAIL": "owner@example.invalid", "GIT_AUTHOR_DATE": "2026-12-04T12:00:00Z",
-       "GIT_COMMITTER_NAME": "Owner", "GIT_COMMITTER_EMAIL": "owner@example.invalid",
-       "GIT_COMMITTER_DATE": "2026-12-04T12:00:00Z"}
-
-
-def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], env=ENV, check=True, capture_output=True, text=True).stdout.strip()
-
-
-def write(repo, path, text):
-    os.makedirs(os.path.dirname(os.path.join(repo, path)) or repo, exist_ok=True)
-    with open(os.path.join(repo, path), "w", encoding="ascii", newline="\n") as f:
-        f.write(text)
-
-
-with tempfile.TemporaryDirectory(dir="..") as repo:
-    git(repo, "init", "-q", "-b", "main")
-    write(repo, "README.md", "base\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "base")
-    base = git(repo, "rev-parse", "HEAD")
-    write(repo, "partners/owner-notes.md", "contact: someone@example.com\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "owner notes")
-    head = git(repo, "rev-parse", "HEAD")
-    print(f"base {base[:7]}, head {head[:7]}")
-    r = subprocess.run([sys.executable, "-B", "tools/partner_check.py", "--author", "svelderrainruiz", "--author-type", "User",
-                        "--owner", "svelderrainruiz", "--base", base, "--head", head, "--repo", repo],
-                       capture_output=True, text=True)
-    print(r.stdout + r.stderr, end="")
-    print(f"exit {r.returncode}")
-```
-
-Output:
-
-```
-base 642443b, head 0f04b71
-author "svelderrainruiz": the repository owner
-commit 0f04b71: "partners/owner-notes.md" line 1: an e-mail address
-1 finding; PARTNERS.md says what a partner's pull request may hold
-exit 1
-```
+Until 2026-12-04 the fit criterion gave the row count as "(50)"; it now says "the `SYS-REQ` row count" without a number.
 
 ---
 

@@ -1,4 +1,4 @@
-# Ecosystem: system requirements specification (part 5 of 5)
+# Ecosystem: system requirements specification (part 5 of 6)
 
 | ID | Requirement | Rationale | Fit Criterion | Verification | Source | Priority | TestID | TestArtifact | CodeRef | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -25,23 +25,6 @@
 8. Some fit criteria are the commander's proposal, not a stated threshold: those of SYS-REQ-007, SYS-REQ-042 and SYS-REQ-044, which rest on the commander's reading of ecosystem-control#480, and the 90 % and 5 % thresholds and the labelled test set of SYS-REQ-035 to SYS-REQ-039.
 9. The concentrator has no software requirements in the SRS ([[Software-Requirements-Specification]]), so SYS-REQ-051 to SYS-REQ-063 and SYS-REQ-066 have no TestID or CodeRef.
 10. The partner intake has no software requirements in the SRS ([[Software-Requirements-Specification]]) either, so SYS-REQ-064 and SYS-REQ-065 have no TestID or CodeRef. The `partner files` check runs the workflow and script of the pull request it checks, so a pull request that changes them changes its own check: the operator's code-owner review (K3) is the gate for such a change, and the check blocks a merge only if the `main` ruleset requires it.
-
-## Change log
-
-| Date | Change |
-|------|--------|
-| 2026-12-01 | First draft from ecosystem-control#480: decisions D1 to D6, the operator's follow-up of 13:02, decisions D9 to D16, grant G22, the commander's answers C1 to C5 and decision D17: 50 system requirements. |
-| 2026-12-01 | The ecosystem's concentrator from ecosystem-control#491 (judgement calls J1 to J4): section 10, SYS-REQ-051 to SYS-REQ-057, and the laptop's scope widened: 57 system requirements. |
-| 2026-12-01 | Concentrator v0.1.1 after the operator's dry run (ecosystem-control#491): SYS-REQ-053 shows the newest release including pre-releases, counts requirements from a configurable status column, and gives every `unknown` value a reason. |
-| 2026-12-01 | Concentrator v0.1.2, the Benchmark Actor persona entry (ecosystem-control#498): SYS-REQ-051 allows the kit, program and exchange folders; SYS-REQ-058 and SYS-REQ-059 added: 59 system requirements. |
-| 2026-12-01 | Concentrator v0.1.3 (ecosystem-control#501): SYS-REQ-060 added, so the public view names no private repository: 60 system requirements. |
-| 2026-12-03 | Concentrator v0.2.0, the installer's partner choice (labview-benchmark-actor discussion #151, K1): SYS-REQ-061 to SYS-REQ-063 added, and SYS-REQ-057's install folder and uninstaller apply to the full choice: 63 system requirements. |
-| 2026-12-03 | The partner intake (labview-benchmark-actor discussion #151, K3, K4, K9): section 11, SYS-REQ-064 and SYS-REQ-065 added: 65 system requirements. |
-| 2026-12-04 | The carried route for a partner's files (ecosystem discussion #25): SYS-REQ-064's rationale, inspection and source cover the pull request that the commander carries from a partner's kickoff issue: 65 system requirements. |
-| 2026-12-04 | Concentrator v0.3.0, the persona's canonical capture (ecosystem#24; ecosystem discussion #25, D1, D2 (a), D3b): SYS-REQ-066 added, and SYS-REQ-051 maps the canonical folder only while `persona_canonical` is true: 66 system requirements. |
-| 2026-12-04 | Batch 1 of ecosystem#33: 23 rows checked against commit `9c772d6`. SYS-REQ-004, 020, 021, 046, 047, 048, 054, 055, 059 and 061 to 065 are `Verified`; SYS-REQ-005, 051, 052 and 058 are `Partial`; SYS-REQ-066 stays `specified`, because its statement asks for findings that cite their source by SHA-256 and the persona runs gave none (ecosystem#31), although every condition of its fit criterion is shown; SYS-REQ-053 (values inside a section have no `ok` or `unknown` state, ecosystem#49), SYS-REQ-056 (`status --html PATH` writes the status page to any path; ecosystem#50), SYS-REQ-057 (its uninstaller keeps `secrets`, which SYS-REQ-058 requires; ecosystem#45) and SYS-REQ-060 (a private release can show as `unknown`; ecosystem#46) fail and stay `specified`. Evidence in [[System-Requirements-Verification-Evidence]]. |
-| 2026-12-04 | Batch 2 of ecosystem#33, against ecosystem `9c772d6`, ecosystem-site `de1f62d` and the reference checker at `946469e`: SYS-REQ-022 is `Verified`. These stay `specified`: SYS-REQ-001 fails (`ecosystem` is not a source of the constellation, ecosystem#43), SYS-REQ-002 fails (the site's check allows a private member's name, role, visibility and summary, ecosystem#47), SYS-REQ-003 and SYS-REQ-008 (the checker implements the wiki standard @4, not @8, ecosystem#44), SYS-REQ-009 fails (no `system-requirements/` pages until repo-standards-review#1), SYS-REQ-023 fails (no daily sync workflow, ecosystem-site#43), and SYS-REQ-024 and SYS-REQ-025 are blocked on ecosystem-site#43. SYS-REQ-007 is `Verified` on the first push to `main` after ecosystem#41 merged: `main` `c4dfe8d`, wiki `4a3a45d`, `--check` exit 0. Evidence in [[System-Requirements-Verification-Evidence]]. |
-| 2026-12-04 | SYS-REQ-009's fit criterion says "the `SYS-REQ` row count" instead of "(50)", a count that went stale when the SyRS grew to 66 rows. |
 
 ---
 

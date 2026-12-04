@@ -1,276 +1,279 @@
-# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 6 of 7)
+# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 6 of 8)
 
-### I-066a: two trace exports stop the build
+## SYS-REQ-022
 
-Row: [SYS-REQ-066](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-066). Ran on the workstation; exit code 0.
+Verdict: **Verified**.
+
+| Condition | Evidence |
+|-----------|----------|
+| The sync clones anonymously with credential helpers disabled. | `scripts/sync-content.mjs` lines 43–46 at `de1f62d`: `execFileSync('git', ['-c', 'credential.helper=', 'clone', '--quiet', '--depth', '1', url, dir], { ..., env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '/bin/false' } })`; all six URLs are `https://github.com/<owner>/<repo>.wiki.git` (lines 13–20). `npm run sync` without credentials (also `GCM_INTERACTIVE=never`) exits 0 and copies all 8 pages. |
+| A build in an environment without credentials produces the published site. | `npm ci --ignore-scripts && npm run build` at `de1f62d` without credentials (`core.autocrlf=false`, as on the Linux runner) exits 0. Each `dist/` file compared by SHA-256 with `https://svelderrainruiz.github.io/ecosystem-site/<path>`: outside `pagefind/`, 90 of 91 files are byte-identical, including all 15 HTML pages, CSS, JS, SVG and the sitemap. The 91st, `briefing/briefing.pdf`, has the same producer (`Skia/PDF m149`), 10 pages and the same 6127 characters, but another `CreationDate` and other page breaks (Windows and Ubuntu font metrics). In `pagefind/` (the search index), 19 of 28 files are identical. The published site itself comes from such a build: Pages run 47334717086 checks out with `persist-credentials: false`, and `pages.yml` passes no secret or token to `npm ci` or `npm run build`. |
+
+Inspection [I-022](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-022-an-anonymous-sync-and-a-build-compared-with-the-published-site), re-run on the laptop; the ecosystem wiki has been regenerated since the first run (SYS-REQ-007), so its page now comes from `4a3a45d` instead of `56b9906`:
 
 ```
-$ PYTHONPATH=. python3 -B ../inspect/i-066a.py
+$ npm run sync     (no credentials)
+results/north-star-business-case.md <- projectbuddy/North-Star-Business-Case.md@bb6a661
+members/rsr-summary.md <- projectbuddy/RSR-Summary.md@bb6a661
+members/mprr-summary.md <- projectbuddy/mprr-Summary.md@bb6a661
+members/labview-benchmark-actor.md <- lba/Home.md@dbbf043
+members/vi-history-suite.md <- vihs/Home.md@2b237e0
+members/lbabus.md <- lbabus/Home.md@bc555c3
+members/repo-standards-review-consumer-kit.md <- kit/Home.md@a7df0a0
+members/ecosystem.md <- ecosystem/Home.md@4a3a45d
+EXIT 0
+$ npm run build    (no credentials, de1f62d)
+render-briefing-pdf: wrote dist\briefing\briefing.pdf
+check-site: 15 pages, links and anchors resolve, no leaks found
+EXIT 0
+> compare dist/ with the published site (SHA-256 per file)
+files compared (excluding pagefind/): 91; identical: 90
+/briefing/briefing.pdf
+HTML pages: 15, of them identical: 15
+pagefind files: 28 identical: 19
+local: producer Skia/PDF m149, 10 pages, CreationDate D:20261204135305+00'00', 6127 characters
+published: producer Skia/PDF m149, 10 pages, CreationDate D:20261204123005+00'00', 6127 characters
+briefing.pdf: whole-document character multiset identical: true 6127 6127
 ```
 
-`i-066a.py`:
+
+## SYS-REQ-023
+
+Verdict: **fails; stays `specified`**. [ecosystem-site#43](https://github.com/svelderrainruiz/ecosystem-site/issues/43) tracks it.
+
+| Condition | Evidence |
+|-----------|----------|
+| A scheduled workflow in ecosystem-site runs once a day. | **Fails.** `.github/workflows/` at `de1f62d` holds `pages.yml` (`push` to `main`, `pull_request`, `workflow_dispatch`) and `judge-down.yml` (`schedule: "*/10 * * * *"`, a watchdog that opens no PR). No workflow runs `npm run sync` or opens a pull request. |
+| On each day when the wiki or the releases changed, it opens one sync PR. | **Fails.** No PR in the repository's history (#2 to #42) was opened by a schedule. The ecosystem wiki changed on 2026-11-25, and ecosystem releases were published on 2026-11-25, 2026-12-01 and 2026-12-04; the only PR on those days that copies wiki content is #14 (2026-11-25), opened by hand. |
+| … that changes only wiki-page content and release data. | **Fails.** `scripts/sync-content.mjs` copies wiki pages only; no script in `scripts/` refers to releases. |
+
+```
+$ gh api repos/svelderrainruiz/ecosystem-site/actions/workflows --jq '.workflows[] | "\(.path) \(.state)"'
+.github/workflows/judge-down-test.yml active
+.github/workflows/judge-down.yml active
+.github/workflows/pages.yml active
+dynamic/agents/copilot-pull-request-reviewer active
+```
+
+
+## SYS-REQ-024
+
+Verdict: **stays `specified`**, blocked on [ecosystem-site#43](https://github.com/svelderrainruiz/ecosystem-site/issues/43): no scheduled sync PR exists to inspect.
+
+| Condition | Evidence |
+|-----------|----------|
+| 100 % of sync PR bodies name `npm run status` and `status.json`. | No sync PR opened by a schedule exists (SYS-REQ-023). The only PR whose title says "sync", the manual #14 ("Re-sync the ecosystem member page"), names neither, inspection [I-024](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-024-the-pull-requests-that-say-sync-in-their-title): `14 sync-in-title=true npm-run-status=false status.json=false`. |
+
+Not shown: any scheduled sync PR body. Inspecting the PRs that the workflow of ecosystem-site#43 opens would show it.
+
+
+## SYS-REQ-025
+
+Verdict: **stays `specified`**, blocked on [ecosystem-site#43](https://github.com/svelderrainruiz/ecosystem-site/issues/43): no scheduled sync PR exists to inspect.
+
+| Condition | Evidence |
+|-----------|----------|
+| 0 sync PRs are merged with a failing or pending check. | No sync PR opened by a schedule exists. The manual #14 was merged on 2026-11-25 with `Build and leak check=SUCCESS` and `Deploy to GitHub Pages=SKIPPED` (the deploy skips pull requests). |
+
+Not shown: the merged scheduled sync PRs and their check runs, once the workflow of ecosystem-site#43 exists.
+
+
+## Inspection scripts
+
+Each inspection below gives its row, where it ran, the exact command, the complete script and the exact output. On the workstation each ran on 2026-12-04 from the root of a fresh clone of https://github.com/svelderrainruiz/ecosystem.git at `9c772d6` (`~/work/syrs-inspect`), with the script in `../inspect/` (Python 3.14.4, PowerShell 7.6.1, git, `gh` signed in as the owner). On the laptop each ran on 2026-12-04 from the folder that holds its scripts (PowerShell 7.6.10, Python 3.14.4, Node v24.19.0, npm 11.17.0, git 2.54.0.windows.1), without credentials as described under "Batch 2 sources". Scratch files are made beside the clone or under the script's folder and removed afterwards. The registry inspection only reads; its session is forced read-only.
+
+
+### I-046: the loop rejects an empty quote and insufficient or unparseable replies
+
+Row: [SYS-REQ-046](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-046). Ran on the workstation; exit code 0.
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-046.py
+```
+
+`i-046.py`:
 
 ```python
-"""SYS-REQ-066: a run folder whose NITraces holds two .xml files stops the build, which leaves no folder."""
-import shutil
-from pathlib import Path
+"""SYS-REQ-046: the loop rejects an empty quote, `insufficient` and an unparseable verifier reply.
 
-from concentrator import canonical
+The writer (`write_claims`) gives the same claim in both rounds. The empty quote goes through the real
+`check_quote`, which answers before any network access. For the other two cases `check_quote` is patched to
+find the quote, and the model (`chat_completion`) gives the reply; `verify_claim` parses it unpatched.
+"""
+from unittest import mock
 
-scratch = Path("../i-066a")
-shutil.rmtree(scratch, ignore_errors=True)
-run = scratch / "run-00000000-0000-4000-8000-000000000000"
-traces = run / "NITraces"
-traces.mkdir(parents=True)
-(traces / "capture.det").write_bytes(b"")
-for name in ("first.xml", "second.xml"):
-    (traces / name).write_text("<calls/>\n", encoding="ascii")
-out = scratch / "canonical"
-try:
-    canonical.build(run, run / "stage6-verdict.json", run / "dett-events.json", out)
-    print("built")
-except canonical.CanonicalError as e:
-    print(f"CanonicalError: {e}")
-print(f"{out} exists: {out.exists()}")
-shutil.rmtree(scratch)
+import verify.loop as loop
+
+CLAIM = {"claim": "The sky is blue.", "url": "https://example.invalid/sky", "quote": "the sky is blue"}
+real_check_quote = loop.check_quote
+
+
+def found(url, quote):
+    return {"result": "supported", "paragraph": "On a clear day the sky is blue."}
+
+
+def run(case, claim, check_quote, model_reply):
+    with mock.patch.object(loop, "write_claims", return_value=[claim]), \
+         mock.patch.object(loop, "check_quote", side_effect=check_quote), \
+         mock.patch.object(loop, "chat_completion", return_value=model_reply):
+        result = loop.run_verification_loop("brief")
+    print(f"{case} accepted: {len(result['accepted'])} rejected: {[r['reason'] for r in result['rejected']]}")
+
+
+run("empty_quote", {**CLAIM, "quote": "   "}, real_check_quote, "supports")
+run("insufficient", CLAIM, found, "insufficient")
+run("unparseable", CLAIM, found, "I cannot tell from this paragraph.")
 ```
 
 Output:
 
 ```
-CanonicalError: ../i-066a/run-00000000-0000-4000-8000-000000000000/NITraces must hold exactly one *.xml file, not 2
-../i-066a/canonical exists: False
+empty_quote accepted: 0 rejected: ['empty_quote']
+insufficient accepted: 0 rejected: ['verifier_insufficient']
+unparseable accepted: 0 rejected: ['verifier_insufficient']
 ```
 
 
-### I-066b: the VISA resource names kept
+### I-051: folders that may not be mapped
 
-Row: [SYS-REQ-066](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-066). Ran on the workstation; exit code 0.
+Row: [SYS-REQ-051](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-051). Ran on the workstation; exit code 0.
 
 ```
-$ PYTHONPATH=. python3 -B ../inspect/i-066b.py
+$ PYTHONPATH=. python3 -B ../inspect/i-051.py
 ```
 
-`i-066b.py`:
+`i-051.py`:
 
 ```python
-"""SYS-REQ-066: `canonical.ni_calls` keeps a VISA resource name only when it is COMn or ASRLn::INSTR."""
-import shutil
-from pathlib import Path
+"""SYS-REQ-051: `persona.mappable` refuses a drive root, a profile-level folder and a folder that holds the data."""
+from concentrator import persona
 
-from concentrator import canonical
+ENV = {"USERPROFILE": "/x/home", "LOCALAPPDATA": "/x/home/local", "ProgramFiles": "/x/pf", "ProgramFiles(x86)": "/x/pf86",
+       "SystemRoot": "/x/win", "TEMP": "/x/tmp", "TMP": "/x/tmp"}
+DATA = "/x/home/local/Ecosystem"
+FOLDERS = ("/", "/x/home", "/x", "/x/pf", "/x/pf86", "/x/win", "/x/tmp", "/x/home/local", "/x/home/local/Ecosystem",
+           "/x/pf/Microsoft VS Code", "/x/home/local/Programs/Microsoft VS Code", "/x/nodejs")
 
-RESOURCES = ("COM5", "ASRL3::INSTR", "GPIB0::1::INSTR", "TCPIP0::host::INSTR")
-
-
-def call(resource):
-    return ('<call type="NI-VISA" description="viOpen" process="customer.exe" thread="0x00001A2B">'
-            '<status type="ViStatus" code="0x00000000" name="VI_SUCCESS"/>'
-            f'<input time="12:00:00.000100"><parameter name="VISA resource name">{resource}</parameter></input>'
-            '<output time="12:00:00.000200"><parameter name="return count">5</parameter></output></call>')
-
-
-scratch = Path("../i-066b")
-shutil.rmtree(scratch, ignore_errors=True)
-scratch.mkdir()
-export = scratch / "trace.xml"
-export.write_text("<calls>" + "".join(call(r) for r in RESOURCES) + "</calls>\n", encoding="ascii")
-calls = canonical.ni_calls(export)
-print([c["resource"] for c in calls])
-print([(r, c["resource"] == r) for r, c in zip(RESOURCES, calls)])
-shutil.rmtree(scratch)
+for folder in FOLDERS:
+    print(persona.mappable(folder, DATA, ENV), folder)
 ```
 
 Output:
 
 ```
-['COM5', 'ASRL3::INSTR', None, None]
-[('COM5', True), ('ASRL3::INSTR', True), ('GPIB0::1::INSTR', False), ('TCPIP0::host::INSTR', False)]
+False /
+False /x/home
+False /x
+False /x/pf
+False /x/pf86
+False /x/win
+False /x/tmp
+False /x/home/local
+False /x/home/local/Ecosystem
+True /x/pf/Microsoft VS Code
+True /x/home/local/Programs/Microsoft VS Code
+True /x/nodejs
 ```
 
 
-### I-001a: the source list in the live registry
+### I-053: an unknown reason is one line
 
-Row: [SYS-REQ-001](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-001). Ran on the workstation; exit code 0.
+Row: [SYS-REQ-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-053). Ran on the workstation; exit code 0.
 
 ```
-$ bash ../inspect/i-001a.sh
+$ PYTHONPATH=. python3 -B ../inspect/i-053.py
 ```
 
-`i-001a.sh`:
+`i-053.py`:
+
+```python
+"""SYS-REQ-053: an `unknown` reason is one line."""
+import json
+
+from concentrator import collectors
+
+print(json.dumps(collectors.unknown("line one\nline two\r\n  line three")))
+```
+
+Output:
+
+```
+{"state": "unknown", "reason": "line one line two line three"}
+```
+
+
+### I-056: the command run on the workstation
+
+Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the workstation; exit code 0.
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-056.py
+```
+
+`i-056.py`:
+
+```python
+"""SYS-REQ-056: the command the concentrator runs on the workstation."""
+from concentrator import collectors
+
+print(collectors.remote_script("open-webui.service", 11434))
+```
+
+Output:
+
+```
+echo @@owui; systemctl is-active open-webui.service; echo @@pg; systemctl list-units --type=service --all --no-legend --plain 'postgresql*'; echo @@ollama; curl -s --max-time 5 http://127.0.0.1:11434/api/version || echo curl exit $?; echo; echo @@df; df -h /
+```
+
+
+### I-057: kit verify on the released kit
+
+Row: [SYS-REQ-057](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-057). Ran on the workstation; exit code 0.
+
+```
+$ bash ../inspect/i-057.sh
+```
+
+`i-057.sh`:
 
 ```bash
-# SYS-REQ-001: the constellation's source list, read from the live registry (PostgreSQL 19 on the workstation, port 55432)
-# in a read-only session. Each source is shown by the last part of its canonical remote.
-export PGPASSFILE=~/.config/rsr-registry-local/pgpass PGOPTIONS="-c default_transaction_read_only=on"
-psql -X -h localhost -p 55432 -U postgres -d registry_local -At \
-  -c "SHOW transaction_read_only" \
-  -c "SELECT to_char(now() AT TIME ZONE 'Europe/Amsterdam', 'YYYY-MM-DD HH24:MI') || ' Amsterdam'" \
-  -c "SELECT count(*) || ' sources' FROM registry_v1.sources" \
-  -c "SELECT regexp_replace(canonical_remote, '^.*/|\.wiki\.git$|\.git$', '', 'g') AS source FROM registry_v1.sources ORDER BY 1"
+# SYS-REQ-057: `python -m concentrator.kit verify` on the released kit of concentrator-v0.3.0.
+set -u
+kit=../9c772d672bbe
+rm -rf "$kit"
+mkdir "$kit"
+gh release download concentrator-v0.3.0 --repo svelderrainruiz/ecosystem \
+  --pattern concentrator-installer.exe --pattern SHA256SUMS --dir "$kit"
+ls "$kit"
+cat "$kit/SHA256SUMS"
+PYTHONPATH=. python3 -B -m concentrator.kit verify "$kit"
 echo "exit $?"
+rm -rf "$kit"
 ```
 
 Output:
 
 ```
-on
-2026-12-04 14:51 Amsterdam
-8 sources
-labview-benchmark-actor
-lbabus
-mprr
-projectbuddy
-repo-standards-review
-repo-standards-review-consumer-kit
-synthetic-smoke-only
-vi-history-suite
+SHA256SUMS
+concentrator-installer.exe
+2cfff1ebd32b4fdc3f022e7b275f5628e87ef708c05ee4bf74697da2ba7fed16  concentrator-installer.exe
+OK
 exit 0
 ```
 
 
-### I-001b: the SyRS Members table against the site member list
+### I-058: the persona prompt
 
-Row: [SYS-REQ-001](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-001). Ran on the workstation; exit code 0.
+Row: [SYS-REQ-058](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-058). Ran on the workstation; exit code 0.
 
 ```
-$ PYTHONPATH=. python3 -B ../inspect/i-001b.py
-```
-
-`i-001b.py`:
-
-```python
-"""SYS-REQ-001: the SyRS Members table (syrs.md lines 43-50 at 9c772d6) against ecosystem-site's members.json at de1f62d."""
-import json
-import re
-import subprocess
-import urllib.request
-
-SITE = ("https://raw.githubusercontent.com/svelderrainruiz/ecosystem-site/"
-        "de1f62d411d7abba89dbbe10c5780267c2fdbbc0/src/data/members.json")
-
-lines = subprocess.run(["git", "show", "9c772d6:docs/installer-spec/syrs.md"], capture_output=True, text=True,
-                       check=True).stdout.splitlines()[42:50]
-syrs = {}
-for line in lines:
-    cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    syrs[re.sub(r"\s*\(.*\)$", "", cells[0])] = cells[1]
-with urllib.request.urlopen(SITE) as response:
-    site = {m["id"]: m["visibility"] for m in json.load(response)}
-print(f"SyRS: {len(syrs)}")
-print(f"site: {len(site)} -> " + "; ".join(f"{k} {v}" for k, v in site.items()))
-differences = sorted(set(syrs.items()) ^ set(site.items()))
-print(f"differences: {len(differences)}", *differences)
+$ git show 9c772d6:concentrator/persona.py | sed -n 48p
 ```
 
 Output:
 
 ```
-SyRS: 8
-site: 8 -> repo-standards-review private; projectbuddy public; labview-benchmark-actor public; vi-history-suite public; mprr private; lbabus public; repo-standards-review-consumer-kit public; ecosystem public
-differences: 0
-```
-
-
-### I-002: the site check on a private member with another field
-
-Row: [SYS-REQ-002](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-002). Ran on the laptop; exit code exit 0.
-
-```
-$ pwsh -NoProfile -File .\i-002.ps1
-```
-
-`i-002.ps1`:
-
-```powershell
-# SYS-REQ-002: ecosystem-site's check on a private member's fields, at de1f62d, without credentials.
-# Builds once unmutated, then adds one field at a time to a private member and runs the check on that build.
-# Runs on the laptop (Windows) from the folder that holds this script.
-$ErrorActionPreference = 'Stop'
-$site = Join-Path $PSScriptRoot 'i-002-site'
-Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN -ErrorAction SilentlyContinue
-$env:GIT_CONFIG_GLOBAL = 'NUL'; $env:GIT_CONFIG_NOSYSTEM = '1'; $env:GCM_INTERACTIVE = 'never'
-if (Test-Path $site) { Remove-Item -Recurse -Force $site }
-git -c core.autocrlf=false -c credential.helper= clone -q https://github.com/svelderrainruiz/ecosystem-site.git $site
-Push-Location $site
-try {
-    git -c core.autocrlf=false checkout -q de1f62d411d7abba89dbbe10c5780267c2fdbbc0
-    npm ci --ignore-scripts --no-audit --no-fund --loglevel=error | Out-Null
-    Write-Output '$ npm run build            # unmutated, de1f62d'
-    npm run --silent build 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match '^check-site|^  ' }
-    Write-Output "EXIT $LASTEXITCODE"
-    $mutations = @(
-        @('src/data/members.json', 'mprr', 'remote', 'https://example.invalid/mprr'),
-        @('src/data/members.json', 'repo-standards-review', 'revision', '0000000'),
-        @('src/data/status.json', 'mprr', 'ref', 'develop'))
-    foreach ($m in $mutations) {
-        $file, $id, $key, $value = $m
-        $add = 'import json,sys; f,i,k,v=sys.argv[1:]; d=json.load(open(f,encoding="utf-8")); rows=d if isinstance(d,list) else d["members"]; ' +
-               '[r.__setitem__(k,v) for r in rows if r["id"]==i]; open(f,"w",encoding="utf-8",newline="\n").write(json.dumps(d,indent=2)+"\n")'
-        python -B -c $add $file $id $key $value
-        Write-Output "`$ npm run check            # ${file}: $id + `"$key`": `"$value`""
-        npm run --silent check 2>&1 | ForEach-Object { "$_" }
-        Write-Output "EXIT $LASTEXITCODE"
-        git checkout -q -- $file
-    }
-} finally {
-    Pop-Location
-}
-Remove-Item -Recurse -Force $site
-```
-
-Output:
-
-```
-$ npm run build            # unmutated, de1f62d
-check-site: 15 pages, links and anchors resolve, no leaks found
-EXIT 0
-$ npm run check            # src/data/members.json: mprr + "remote": "https://example.invalid/mprr"
-check-site: 1 finding(s)
-  src/data/members.json: private member mprr carries remote
-EXIT 1
-$ npm run check            # src/data/members.json: repo-standards-review + "revision": "0000000"
-check-site: 1 finding(s)
-  src/data/members.json: private member repo-standards-review carries revision
-EXIT 1
-$ npm run check            # src/data/status.json: mprr + "ref": "develop"
-check-site: 1 finding(s)
-  src/data/status.json: private member mprr carries ref
-EXIT 1
-```
-
-
-### I-009: the wiki has no system requirement page
-
-Row: [SYS-REQ-009](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-009). Ran on the workstation; exit code 0.
-
-```
-$ bash ../inspect/i-009.sh
-```
-
-`i-009.sh`:
-
-```bash
-# SYS-REQ-009: the ecosystem wiki at 56b9906 has no system-requirements/ page; the SyRS has 66 SYS-REQ rows.
-set -eu
-wiki=../i-009-wiki
-rm -rf "$wiki"
-git -c credential.helper= clone -q https://github.com/svelderrainruiz/ecosystem.wiki.git "$wiki"
-git -C "$wiki" checkout -q 56b9906da641afb40c10df5705c9042ce648706e
-git -C "$wiki" ls-tree -r --name-only HEAD | awk -F/ '{print (NF > 1 ? $1 "/" : "(top level)")}' | sort | uniq -c
-echo "system-requirements entries: $(git -C "$wiki" ls-tree -r --name-only HEAD -- system-requirements | wc -l)"
-echo "SYS-REQ rows in syrs.md@9c772d6: $(git show 9c772d6:docs/installer-spec/syrs.md | grep -c '^| SYS-REQ-[0-9]* |')"
-rm -rf "$wiki"
-```
-
-Output:
-
-```
-    102 software-requirements/
-     58 tests/
-     16 (top level)
-system-requirements entries: 0
-SYS-REQ rows in syrs.md@9c772d6: 66
+PROMPT = "Show the benchmark series"
 ```
 
 ---
