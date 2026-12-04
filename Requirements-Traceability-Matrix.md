@@ -13,6 +13,7 @@ Related: [[Software-Requirements-Specification]], [[Home]].
 | [[INST-REQ-005]] | — | specified | [[INST-TC-005]] |
 | [[INST-REQ-006]] | — | specified | [[INST-TC-006]] |
 | [[INST-REQ-067]] | — | specified | [[INST-TC-002]] |
+| [[INST-REQ-103]] | — | specified | [[INST-TC-059]] |
 | [[INST-REQ-068]] | — | specified | [[INST-TC-005]] |
 | [[INST-REQ-007]] | — | specified | [[INST-TC-007]] |
 | [[INST-REQ-008]] | — | specified | [[INST-TC-007]] |
@@ -78,6 +79,7 @@ Related: [[Software-Requirements-Specification]], [[Home]].
 | [[INST-REQ-082]] | — | specified | [[INST-TC-034]] |
 | [[INST-REQ-083]] | — | specified | [[INST-TC-037]] |
 | [[INST-REQ-084]] | — | specified | [[INST-TC-038]] |
+| [[INST-REQ-104]] | — | specified | [[INST-TC-060]] |
 | [[INST-REQ-046]] | — | specified | [[INST-TC-040]] |
 | [[INST-REQ-047]] | — | specified | [[INST-TC-040]] |
 | [[INST-REQ-048]] | — | specified | [[INST-TC-041]] |

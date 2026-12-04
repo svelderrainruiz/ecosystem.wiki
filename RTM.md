@@ -13,7 +13,8 @@ Private until the operator publishes it. Every requirement has a decision (or th
 | [[INST-REQ-005]] | D-R2-6, D-R1-2, D-R6-1 | ARCH-1, ARCH-2 | [[INST-TC-005]] | specified |
 | [[INST-REQ-006]] | D-R1-2, D-R6-1 | ARCH-1, ARCH-2 | [[INST-TC-006]] | specified |
 | [[INST-REQ-067]] | D-R4-1 | ARCH-1 | [[INST-TC-002]] | specified |
-| [[INST-REQ-068]] | D-R2-6, D-R1-2 | ARCH-1 | [[INST-TC-005]] | specified |
+| [[INST-REQ-103]] | D-R4-1 | ARCH-1, ARCH-5 | [[INST-TC-059]] | specified |
+| [[INST-REQ-068]] | D-R2-6, D-R1-2, D17 | ARCH-1 | [[INST-TC-005]] | specified |
 | [[INST-REQ-007]] | D-R4-5 | ARCH-2 | [[INST-TC-007]] | specified |
 | [[INST-REQ-008]] | D-R4-5 | ARCH-2 | [[INST-TC-007]] | specified |
 | [[INST-REQ-009]] | D-R4-5 | ARCH-2 | [[INST-TC-008]] | specified |
@@ -77,6 +78,7 @@ Private until the operator publishes it. Every requirement has a decision (or th
 | [[INST-REQ-082]] | INFERRED | ARCH-8, ARCH-13 | [[INST-TC-034]] | specified |
 | [[INST-REQ-083]] | D-R5-3 | ARCH-8 | [[INST-TC-037]] | specified |
 | [[INST-REQ-084]] | D-R5-1, D-R5-5, D-R3-4, D-R6-4 | ARCH-9 | [[INST-TC-038]] | specified |
+| [[INST-REQ-104]] | D-R5-1 | ARCH-5, ARCH-9 | [[INST-TC-060]] | specified |
 | [[INST-REQ-046]] | INFERRED | ARCH-10 | [[INST-TC-040]] | specified |
 | [[INST-REQ-047]] | D-R4-6 | ARCH-10, ARCH-11 | [[INST-TC-040]] | specified |
 | [[INST-REQ-048]] | D-R5-7, D-R6-11 | ARCH-10 | [[INST-TC-041]] | specified |
@@ -131,7 +133,7 @@ Private until the operator publishes it. Every requirement has a decision (or th
 | D-R3-4 | [[INST-REQ-030]], [[INST-REQ-031]], [[INST-REQ-043]], [[INST-REQ-084]], [[INST-REQ-089]] |
 | D-R3-5 | Superseded by D-R6-3 ([[INST-REQ-057]]) |
 | D-R3-6 | [[INST-REQ-012]], [[INST-REQ-029]] |
-| D-R4-1 | [[INST-REQ-001]], [[INST-REQ-002]], [[INST-REQ-003]], [[INST-REQ-067]] |
+| D-R4-1 | [[INST-REQ-001]], [[INST-REQ-002]], [[INST-REQ-003]], [[INST-REQ-067]], [[INST-REQ-103]] |
 | D-R4-2 | [[INST-REQ-016]], [[INST-REQ-017]], [[INST-REQ-018]], [[INST-REQ-073]] |
 | D-R4-3 | [[INST-REQ-061]], [[INST-REQ-063]], [[INST-REQ-088]] |
 | D-R4-4 | Not a requirement: the VM panel is an extension feature outside the installer (see architecture, section 9). |
@@ -140,7 +142,7 @@ Private until the operator publishes it. Every requirement has a decision (or th
 | D-R4-7 | [[INST-REQ-031]], [[INST-REQ-060]], [[INST-REQ-062]], [[INST-REQ-089]] |
 | D-R4-8 | Not a requirement: container statistics are an extension panel feature (issue #40), outside the installer. |
 | D-R4-9 | [[INST-REQ-056]], [[INST-REQ-059]] |
-| D-R5-1 | [[INST-REQ-043]], [[INST-REQ-044]], [[INST-REQ-045]], [[INST-REQ-084]], [[INST-REQ-096]] |
+| D-R5-1 | [[INST-REQ-043]], [[INST-REQ-044]], [[INST-REQ-045]], [[INST-REQ-084]], [[INST-REQ-096]], [[INST-REQ-104]] |
 | D-R5-2 | [[INST-REQ-013]], [[INST-REQ-014]] |
 | D-R5-3 | [[INST-REQ-040]], [[INST-REQ-041]], [[INST-REQ-042]], [[INST-REQ-083]] |
 | D-R5-4 | [[INST-REQ-027]], [[INST-REQ-028]], [[INST-REQ-029]], [[INST-REQ-035]] |
@@ -162,6 +164,7 @@ Private until the operator publishes it. Every requirement has a decision (or th
 | D-R6-11 | [[INST-REQ-048]] |
 | D-R6-12 | [[INST-REQ-034]], [[INST-REQ-036]] |
 | D-R6-13 | [[INST-REQ-030]], [[INST-REQ-092]] |
+| D17 | [[INST-REQ-068]] |
 
 ---
 

@@ -1,18 +1,18 @@
 # ecosystem
 
-The requirements of the Ecosystem Runner installer, which [ecosystem](https://github.com/svelderrainruiz/ecosystem) holds and publishes as test kits. The wiki follows the ecosystem wiki standard (`rsr/ecosystem-wiki-standard@8`), with its profile in `.wiki-profile.json` (`rsr/wiki-profile@2`). The RSR consumer kit's `wiki_generate.py` writes it from the installer specification in `docs/installer-spec/`: one page per requirement (`INST-REQ`), with the specification's exact text, and one page per test case of the test plan (`INST-TC`).
+The requirements of the ecosystem, held by [ecosystem](https://github.com/svelderrainruiz/ecosystem): the system requirements of the ecosystem as a whole (`SYS-REQ`), and the software requirements of the Ecosystem Runner installer (`INST-REQ`), which the repository publishes as test kits. The repository also holds the claim-verification loop in `verify/`. The wiki follows the ecosystem wiki standard (`rsr/ecosystem-wiki-standard@8`), with its profile in `.wiki-profile.json` (`rsr/wiki-profile@2`). The RSR consumer kit's `wiki_generate.py` writes it from `docs/installer-spec/`: one page per installer requirement, with the specification's exact text, and one page per test case of the test plan (`INST-TC`). The system requirements specification (`syrs.md`) keeps the table format of the standard's system scope and is published as a document page. Its pages, one per system requirement, follow when the RSR consumer kit generates the system scope (repo-standards-review issue #1).
 
-Every test page is a stub: no execution evidence is recorded for this repository yet, so no page claims that a requirement is verified. Each requirement's status is the traceability matrix's, `specified`. The specification's own count line says 101 requirements; it has 102 rows, and each row has a page.
+Every test page is a stub: no execution evidence is recorded for this repository yet, so no page claims that a requirement is verified. Each requirement's status is `specified`. The installer specification has 104 requirements, and each has a page.
 
-The specification was imported from ecosystem-control at commit `4d71a8a`, the commit that the published test kit `installer-test-4d71a8a09e98` was built from. All of the specification's files are published: the requirements, the traceability matrix, the test plan, the architecture, the slice plan, the decision register, the risks and open questions, and its README.
+The installer specification was imported from ecosystem-control at commit `4d71a8a`, the commit that the published test kit `installer-test-4d71a8a09e98` was built from. All of the specification's files are published: the system requirements, the installer requirements, the traceability matrix, the test plan, the architecture, the slice plan, the decision register, the risks and open questions, and its README.
 
 Every page is generated from the repository's `docs/` folder on `main` by `wiki_generate.py`. Edit `docs/`, not these pages; a change made here is overwritten.
 
 ## Specifications
 
-- [[Software-Requirements-Specification]]: 102 requirements, one page each under `software-requirements/`.
+- [[Software-Requirements-Specification]]: 104 requirements, one page each under `software-requirements/`.
 - [[Requirements-Traceability-Matrix]]: each requirement with its status and tests.
-- [[Test-Plan]]: 58 test items, one stub page each under `tests/`.
+- [[Test-Plan]]: 60 test items, one stub page each under `tests/`.
 
 ## More documentation
 
@@ -22,6 +22,7 @@ Every page is generated from the repository's `docs/` folder on `main` by `wiki_
 - [[Risks-And-Open-Questions]]: Installer framework: risks, unverified claims and open questions
 - [[RTM]]: Installer framework: requirements traceability matrix
 - [[Slice-Plan]]: Installer framework: slice plan
+- [[System-Requirements-Specification]]: Ecosystem: system requirements specification
 
 <!-- sections -->
 - [[Architecture]]
@@ -32,5 +33,6 @@ Every page is generated from the repository's `docs/` folder on `main` by `wiki_
 - [[Risks-And-Open-Questions]]
 - [[Slice-Plan]]
 - [[Software-Requirements-Specification]]
+- [[System-Requirements-Specification]]
 - [[Test-Plan]]
 <!-- /sections -->

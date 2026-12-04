@@ -14,7 +14,8 @@ Specification only (issue #48). No installer code, no build script and no extens
 
 | File | Content |
 |------|---------|
-| [[Decisions]] | Decision register `D-R<round>-<n>`, with the changes between rounds flagged. |
+| [[System-Requirements-Specification]] | System requirements `SYS-REQ-NNN` of the ecosystem as a whole (ecosystem-control#480): members, hosts and CI, releases, site, personas, zero-overage goal; `CodeRef` traces to `INST-REQ`. Draft. |
+| [[Decisions]] | Decision register `D-R<round>-<n>` plus D17 from ecosystem-control#480, with the changes between rounds flagged. |
 | [[Software-Requirements-Specification]] | Requirements `INST-REQ-NNN`: one testable sentence, rationale, priority, method, test case. |
 | [[Architecture]] | Context, building blocks, install flow with the elevation moment, trust chain, data boundary, update, rollback, repair and uninstall flows, the extension's role. |
 | [[Test-Plan]] | Levels, what each environment can and cannot prove, test cases `INST-TC-NNN`. |

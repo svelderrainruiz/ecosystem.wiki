@@ -45,7 +45,7 @@ The commander's draft order was: trust chain and build script; input schema and 
 ### SL-2 Trust chain
 
 - ARCH: ARCH-1
-- Requirements: [[INST-REQ-001]], [[INST-REQ-002]], [[INST-REQ-003]], [[INST-REQ-004]], [[INST-REQ-056]], [[INST-REQ-067]], [[INST-REQ-086]]
+- Requirements: [[INST-REQ-001]], [[INST-REQ-002]], [[INST-REQ-003]], [[INST-REQ-004]], [[INST-REQ-056]], [[INST-REQ-067]], [[INST-REQ-086]], [[INST-REQ-103]]
 - Depends-on: SL-1
 - Paths: installer/trust.py, installer/nsis/trust.nsh, installer/nsis/main.nsi, tests/test_installer_trust.py
 - Host verification: Python reference model of the state machine (first run, same signer, different signer, key replacement) tested on the host; `pwsh` parse-only check of the PowerShell helper; `makensis` compile where available
@@ -129,7 +129,7 @@ The commander's draft order was: trust chain and build script; input schema and 
 ### SL-6 Update, rollback, repair, uninstall, extension contract
 
 - ARCH: ARCH-8, ARCH-9, ARCH-13
-- Requirements: [[INST-REQ-011]], [[INST-REQ-037]], [[INST-REQ-038]], [[INST-REQ-039]], [[INST-REQ-040]], [[INST-REQ-041]], [[INST-REQ-042]], [[INST-REQ-043]], [[INST-REQ-044]], [[INST-REQ-045]], [[INST-REQ-081]], [[INST-REQ-082]], [[INST-REQ-083]], [[INST-REQ-084]], [[INST-REQ-095]], [[INST-REQ-096]]
+- Requirements: [[INST-REQ-011]], [[INST-REQ-037]], [[INST-REQ-038]], [[INST-REQ-039]], [[INST-REQ-040]], [[INST-REQ-041]], [[INST-REQ-042]], [[INST-REQ-043]], [[INST-REQ-044]], [[INST-REQ-045]], [[INST-REQ-081]], [[INST-REQ-082]], [[INST-REQ-083]], [[INST-REQ-084]], [[INST-REQ-095]], [[INST-REQ-096]], [[INST-REQ-104]]
 - Depends-on: SL-5
 - Paths: installer/update.py, installer/nsis/update.nsh, installer/nsis/uninstall.nsh, installer/state.schema.json, installer/extension-contract.md, tests/test_installer_update.py, tests/test_installer_uninstall.py
 - Host verification: backup, swap and restore tested on a temporary folder with injected failures at each step; uninstall tested with the network forbidden; the major-version check as a pure function; `pwsh` parse-only checks
