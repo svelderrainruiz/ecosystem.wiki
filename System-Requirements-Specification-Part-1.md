@@ -1,11 +1,11 @@
-# Ecosystem: system requirements specification (part 1 of 6)
+# Ecosystem: system requirements specification (part 1 of 7)
 
 ## Document Control
 
 - System of interest: the ecosystem as a whole: its members, its hosts and CI, the versioned releases of this repository, the stakeholder site (`ecosystem-site`), the local AI personas and the zero-overage goal (ecosystem-control#480, decision D6).
 - Version: draft 1, written against `main` at `ec15fad` (2026-12-01).
 - Owner: the operator.
-- Status: Draft. Of the 66 rows, 19 are `Verified`, 3 are `Partial` and 44 are `specified`, after batches 1 and 2 of ecosystem#33 and the re-check of SYS-REQ-002, 051, 057, 058 and 060; the evidence is in [[System-Requirements-Verification-Evidence]]. The [[RTM]] holds the installer requirements, whose status is still `specified`.
+- Status: Draft. Of the 66 rows, 21 are `Verified`, 3 are `Partial` and 42 are `specified`, after batches 1 and 2 of ecosystem#33 and the re-checks of SYS-REQ-002, 051, 053, 056, 057, 058 and 060; the evidence is in [[System-Requirements-Verification-Evidence]]. The [[RTM]] holds the installer requirements, whose status is still `specified`.
 - Standard: `rsr/ecosystem-wiki-standard@8`, `system` scope: directory `system-requirements`, ID prefix `SYS-REQ`, sections Requirement, Rationale, Fit Criterion, Verification, Source, Priority, TestID, TestArtifact, CodeRef, Status. RSR `v0.15.0` holds it, the tag that `.repo-standards-review.json` pins.
 - Location: this file sits beside the SRS ([[Software-Requirements-Specification]]) because the wiki generator (`wiki_generate.py`) reads every page from one `docs` folder and has no source path per scope.
 - Publication: until the RSR consumer kit generates the `system` scope (repo-standards-review#1), the wiki publishes this file as a document page, not as one page per requirement.

@@ -1,6 +1,6 @@
 # Ecosystem: system requirements verification evidence, batches 1 and 2
 
-This page is split into 8 parts to stay within the wiki page budget of 16384 bytes.
+This page is split into 16 parts to stay within the wiki page budget of 16384 bytes.
 
 ---
 
@@ -16,4 +16,12 @@ Generated from [docs/installer-spec/syrs-evidence.md](https://github.com/svelder
 - [[System-Requirements-Verification-Evidence-Part-6]]
 - [[System-Requirements-Verification-Evidence-Part-7]]
 - [[System-Requirements-Verification-Evidence-Part-8]]
+- [[System-Requirements-Verification-Evidence-Part-9]]
+- [[System-Requirements-Verification-Evidence-Part-10]]
+- [[System-Requirements-Verification-Evidence-Part-11]]
+- [[System-Requirements-Verification-Evidence-Part-12]]
+- [[System-Requirements-Verification-Evidence-Part-13]]
+- [[System-Requirements-Verification-Evidence-Part-14]]
+- [[System-Requirements-Verification-Evidence-Part-15]]
+- [[System-Requirements-Verification-Evidence-Part-16]]
 <!-- /sections -->

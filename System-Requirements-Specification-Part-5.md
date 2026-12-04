@@ -1,4 +1,4 @@
-# Ecosystem: system requirements specification (part 5 of 6)
+# Ecosystem: system requirements specification (part 5 of 7)
 
 | ID | Requirement | Rationale | Fit Criterion | Verification | Source | Priority | TestID | TestArtifact | CodeRef | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -25,6 +25,8 @@
 8. Some fit criteria are the commander's proposal, not a stated threshold: those of SYS-REQ-007, SYS-REQ-042 and SYS-REQ-044, which rest on the commander's reading of ecosystem-control#480, and the 90 % and 5 % thresholds and the labelled test set of SYS-REQ-035 to SYS-REQ-039.
 9. The concentrator has no software requirements in the SRS ([[Software-Requirements-Specification]]), so SYS-REQ-051 to SYS-REQ-063 and SYS-REQ-066 have no TestID or CodeRef.
 10. The partner intake has no software requirements in the SRS ([[Software-Requirements-Specification]]) either, so SYS-REQ-064 and SYS-REQ-065 have no TestID or CodeRef. The `partner files` check runs the workflow and script of the pull request it checks, so a pull request that changes them changes its own check: the operator's code-owner review (K3) is the gate for such a change, and the check blocks a merge only if the `main` ruleset requires it.
+
+## Change log
 
 ---
 

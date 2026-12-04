@@ -1,370 +1,49 @@
-# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 7 of 8)
-
-### I-059: the logon script checks the kit against its pins
-
-Row: [SYS-REQ-059](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-059). Ran on the workstation; exit code 0.
-
-```
-$ pwsh -NoProfile -File ../inspect/i-059.ps1
-```
-
-`i-059.ps1`:
-
-```powershell
-# SYS-REQ-059: the sandbox logon script checks every kit file against the manifest again.
-# Runs lines 18-26 of concentrator/sandbox/sandbox-logon.ps1, read from the checkout, against a kit of three files,
-# with stub Step and Fail (the real ones also write a timestamp and stop a transcript).
-$ErrorActionPreference = 'Stop'
-$lines = Get-Content -LiteralPath 'concentrator/sandbox/sandbox-logon.ps1'
-$check = $lines[17..25] -join "`n"
-Write-Output 'lines 18-26:'
-Write-Output $check
-$scratch = Join-Path (Resolve-Path '..') 'i-059'
-if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
-$stubs = @'
-function Step($m) { Write-Output $m }
-function Fail($m) { Step "ERROR: $m"; exit 1 }
-'@
-$names = [ordered]@{ vsix = 'ext.vsix'; openssh = 'openssh.bin'; lbabus = 'lbabus.exe' }
-foreach ($case in 'all three files as pinned', 'openssh.bin changed', 'openssh.bin missing') {
-    $kit = Join-Path $scratch ($case -replace ' ', '-')
-    New-Item -ItemType Directory -Force $kit | Out-Null
-    $pins = foreach ($role in $names.Keys) {
-        $p = Join-Path $kit $names[$role]
-        Set-Content -NoNewline -LiteralPath $p -Value "content of $role"
-        [ordered]@{ role = $role; name = $names[$role]; sha256 = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() }
-    }
-    @{ files = @($pins) } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $kit 'sandbox-kit.json')
-    if ($case -eq 'openssh.bin changed') { Add-Content -LiteralPath (Join-Path $kit 'openssh.bin') -Value 'x' }
-    if ($case -eq 'openssh.bin missing') { Remove-Item -LiteralPath (Join-Path $kit 'openssh.bin') }
-    $script = Join-Path $scratch "$($case -replace ' ', '-').ps1"
-    Set-Content -LiteralPath $script -Value ("`$Kit = '$kit'`n" + $stubs + "`n" + $check + "`n")
-    $out = & pwsh -NoProfile -File $script
-    Write-Output "${case}: exit ${LASTEXITCODE}: $($out -join ' | ')"
-}
-Remove-Item -Recurse -Force $scratch
-```
-
-Output:
-
-```
-lines 18-26:
-$Pins = (Get-Content "$Kit\sandbox-kit.json" -Raw | ConvertFrom-Json).files
-$File = @{}
-foreach ($f in $Pins) {
-    $p = Join-Path $Kit $f.name
-    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { Fail "kit file $($f.name) is missing" }
-    if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $f.sha256.ToUpperInvariant()) { Fail "kit file $($f.name) does not match its pin" }
-    $File[$f.role] = $p
-}
-Step 'kit: every file matches its pin'
-all three files as pinned: exit 0: kit: every file matches its pin
-openssh.bin changed: exit 1: ERROR: kit file openssh.bin does not match its pin
-openssh.bin missing: exit 1: ERROR: kit file openssh.bin is missing
-```
-
-
-### I-060a: the public view of a private release
-
-Row: [SYS-REQ-060](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-060). Ran on the laptop at `321cac3`; exit code 0.
-
-```
-$ PYTHONPATH=. python -B ../inspect/i-060a.py
-```
-
-`i-060a.py`:
-
-```python
-"""SYS-REQ-060: the public view of a private repository's release `none`, `unknown` (with a reason) and `v1`.
-
-With no visibility lookup every repository is private (masking.RepoMask fails closed)."""
-from concentrator import masking, render
-
-CFG = {"members": ["acme/secret"]}
-shown = []
-for release in ("none", "unknown", "v1"):
-    row = {"repo": "acme/secret", "state": "ok", "release": release}
-    if release == "unknown":
-        row["release_reason"] = "gh api repos/acme/secret/releases/latest: HTTP 502 tag secret-v9.1"
-    doc = {"sections": {"members": {"state": "ok", "rows": [row]}}}
-    row = render.public(doc, masking.RepoMask(CFG))["sections"]["members"]["rows"][0]
-    shown.append((row["repo"], render.release_label(row), sorted(row)))
-print(shown)
-```
-
-Output:
-
-```
-[('PRIVATE_1', 'none', ['release', 'repo', 'state']), ('PRIVATE_1', 'unknown', ['release', 'repo', 'state']), ('PRIVATE_1', 'yes', ['release', 'repo', 'state'])]
-```
-
-
-### I-060b: the committed aliases
+# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 7 of 16)
 
-Row: [SYS-REQ-060](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-060). Ran on the workstation; exit code 0.
+## SYS-REQ-053
 
-```
-$ bash ../inspect/i-060b.sh
-```
+Verdict: **Verified** at `aa95153` ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)). At `9c772d6` it failed, because `parse_remote` gave the workstation's Open WebUI unit, its PostgreSQL units and a usable root disk no state ([ecosystem#49](https://github.com/svelderrainruiz/ecosystem/issues/49)); `b12cc68` gives each its own. Line numbers are those of `aa95153`.
 
-`i-060b.sh`:
+"Each value inside a section" is checked by one test that walks every collected document it builds. In the workstation and laptop sections, each entry other than `state`, `reason` and `took_ms` is a value, and so is each item of a list. In the member and requirement sections, each row is a value. Each is a dictionary whose `state` is `ok` or `unknown`, an `unknown` one has a one-line reason, and a field that reads `unknown` has a one-line `<field>_reason`. The billing and handoff sections hold the figures and the table of one answer each (one `gh api` call; one comment or file). They have no state of their own, so the test asserts that they are there exactly when their section is `ok` and absent when it is `unknown`: each takes its section's state.
 
-```bash
-# SYS-REQ-060: every place that sets public_aliases at 9c772d6 (tests excluded), and the two committed values.
-git grep -n '"public_aliases"' 9c772d6 -- ':!tests'
-git show 9c772d6:concentrator/README.md | sed -n 272,274p
-git show 9c772d6:concentrator/concentrator.example.json | sed -n 15,16p
-```
+| Condition | Evidence |
+|-----------|----------|
+| Each of the six sections is `ok` or `unknown`. | `test_concentrator.py::TestCollectAll::test_every_value_of_every_section_is_ok_or_unknown_with_a_one_line_reason` (595: the six collectors in order; 597 with 587: each section's state is `ok` or `unknown`); `TestCollectAll::test_a_crash_and_a_hang_become_unknown_and_never_stop_the_run` (503, 506). |
+| … and each value inside a section is `ok` or `unknown`. | The same test, `walk` (605–609: each value and each list item is a dictionary with `state` `ok` or `unknown`, and no list is empty; 590–592: a field that reads `unknown`; 599–601: the billing figures and the handoff table are there exactly when their section is `ok`; 603–604: an `ok` section has values), run on four documents: every collector answering (618–620: all six sections `ok`); two degraded workstation answers with the other collectors failing (621–631: an `inactive` unit, a failed PostgreSQL unit, `curl exit 7` and no `df` line; then no unit answer, no PostgreSQL unit and a usable `df` line; 629–630: the section stays `ok` while the unit and PostgreSQL are `unknown`); and SSH failing (632–635). It fails with `collectors.py` and `render.py` as at `7413821` ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)). The shapes: `TestWorkstation::test_success_parses_every_read_only_fact` (305–308: the unit `{"state": "ok", "status": "active"}`, each PostgreSQL unit `ok`, the disk `ok` with its figures) and `TestWorkstation::test_an_inactive_unit_and_a_missing_postgresql_are_unknown_with_a_reason` (341–342: an `inactive` unit is `unknown`; 343–345: a failed PostgreSQL unit is `unknown`, an active one `ok`; 354: no PostgreSQL unit is `unknown`, "no postgresql unit"; 347–350, 355–357: the command line and the page show them as `unknown` with the reason; 351–352: the public view shows Open WebUI and PostgreSQL `down`). Inspection [I-053b](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-053b-each-value-of-the-workstation-section-has-its-own-state): the answer quoted in ecosystem#49 now gives `{"owui_unit": {"state": "unknown", "reason": "no answer from systemctl is-active"}, "postgres": {"state": "unknown", "reason": "no postgresql unit"}, …, "disk_root": {"state": "ok", "size": "100G", …}}`. |
+| … with a one-line reason. | The `walk` above (588–589 and 591–592: each reason matches `^\S[^\r\n]*$`, one line that is not empty); `TestCollectAll::test_every_unknown_carries_a_reason` (577: no bare `unknown`). Inspection [I-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#i-053-an-unknown-reason-is-one-line), re-run at `aa95153` with the same output: `collectors.unknown("line one\nline two\r\n  line three")` prints `{"state": "unknown", "reason": "line one line two line three"}`. |
+| A collector that fails or exceeds its timeout makes only its own section `unknown`. | `TestCollectAll` (503–506: a crash and a hang are `unknown` with their reasons; 522–523: a late collector is `unknown`, another stays `ok`); the `walk` test (629–630: the workstation section stays `ok` while the other collectors fail). |
+| Times are the laptop's local time, without `Z` or `UTC`. | `TestCollectAll::test_times_are_local_hh_mm_ss_without_z_or_utc` (640: `HH:MM:SS`; 642–643: no `UTC`, no `Z`; 644–645: local time); `TestMembers` (143–144). |
 
-Output:
+The workstation run at `aa95153` passed every one of these tests ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)).
 
-```
-9c772d6:concentrator/README.md:272:"public_aliases": {
-9c772d6:concentrator/concentrator.example.json:15:  "public_aliases": {"example-owner/member-example": {"name": "PROJECT_EXAMPLE",
-9c772d6:concentrator/config.py:27:    "public_aliases": {},
-9c772d6:concentrator/config.py:130:    check_aliases(cfg["public_aliases"])
-9c772d6:concentrator/masking.py:69:    for repo, entry in ((cfg or {}).get("public_aliases") or {}).items():
-"public_aliases": {
-  "example-owner/member-example": {"name": "PROJECT_EXAMPLE", "abstract": "One line that tells an audience what the project is"}
-}
-  "public_aliases": {"example-owner/member-example": {"name": "PROJECT_EXAMPLE",
-                                                      "abstract": "One line that tells an audience what the project is"}},
-```
 
+## SYS-REQ-054
 
-### I-061: the security protocol of the partner script
+Verdict: **Verified**.
 
-Row: [SYS-REQ-061](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-061). Ran on the workstation; exit code 0.
+| Condition | Evidence |
+|-----------|----------|
+| `/` returns the page, which reloads every 60 s. | `test_concentrator_surfaces.py::TestServer::test_page_json_and_404` (76–78). |
+| `/status.json` returns the status. | Same test (80). |
+| `/openapi.json` describes exactly one operation, `getEcosystemStatus`. | `TestServer::test_openapi_has_the_one_operation` (92). |
+| The status is recollected at most once per 60 s; only a cold read waits; expired reads serve the last document while one refresh runs. | `TestStatusCache::test_stale_readers…` (268–281: no refresh at 159.9 s, 270–271; the stale document served during the refresh, 274–276; two collections, 281). |
+| CORS headers are sent only to the origins in `owui_origins`. | `TestServer::test_cors_only_for_the_configured_origins` (97–105). |
 
-```
-$ git show 9c772d6:concentrator/partner/install-lba.ps1 | sed -n 14p
-```
 
-Output:
+## SYS-REQ-055
 
-```
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-```
+Verdict: **Verified**.
 
+| Condition | Evidence |
+|-----------|----------|
+| The listening address is `127.0.0.1` in 100 % of runs, and no option chooses another address. | `test_concentrator_surfaces.py` (69–72: `HOST` is `127.0.0.1` and the server takes no host parameter). `concentrator/cli.py` lines 127–147 define no host option (`serve` has only `--port`). |
+| A request whose `Host` is not `127.0.0.1` or `localhost` at the port is refused with 403. | `test_concentrator_surfaces.py` (108–110: `localhost` 200; a foreign host 403 `forbidden host`). |
 
-### I-064: a commit with no parent from the owner
 
-Row: [SYS-REQ-064](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-064). Ran on the workstation; exit code 0.
+## SYS-REQ-056
 
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-064.py
-```
 
-`i-064.py`:
-
-```python
-"""SYS-REQ-064: the owner's pull request with a commit that has no parent fails, and that commit is not scanned.
-
-A throwaway repository beside the checkout: `main` has one commit (the base); the head is a commit with no parent that
-adds partners/owner/notes.md holding an e-mail address, which a scan would report."""
-import os
-import subprocess
-import sys
-import tempfile
-
-ENV = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-       "GIT_AUTHOR_NAME": "Owner", "GIT_AUTHOR_EMAIL": "owner@example.invalid", "GIT_AUTHOR_DATE": "2026-12-04T12:00:00Z",
-       "GIT_COMMITTER_NAME": "Owner", "GIT_COMMITTER_EMAIL": "owner@example.invalid",
-       "GIT_COMMITTER_DATE": "2026-12-04T12:00:00Z"}
-
-
-def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], env=ENV, check=True, capture_output=True, text=True).stdout.strip()
-
-
-def write(repo, path, text):
-    os.makedirs(os.path.dirname(os.path.join(repo, path)) or repo, exist_ok=True)
-    with open(os.path.join(repo, path), "w", encoding="ascii", newline="\n") as f:
-        f.write(text)
-
-
-with tempfile.TemporaryDirectory(dir="..") as repo:
-    git(repo, "init", "-q", "-b", "main")
-    write(repo, "README.md", "base\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "base")
-    base = git(repo, "rev-parse", "HEAD")
-    git(repo, "checkout", "-q", "--orphan", "root")
-    write(repo, "partners/owner/notes.md", "contact: someone@example.com\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "a commit with no parent")
-    head = git(repo, "rev-parse", "HEAD")
-    print(f"base {base[:7]}, head {head[:7]}, parents of the head: {git(repo, 'rev-list', '--parents', '-n', '1', head).split()[1:]}")
-    r = subprocess.run([sys.executable, "-B", "tools/partner_check.py", "--author", "svelderrainruiz", "--author-type", "User",
-                        "--author-permission", "admin", "--owner", "svelderrainruiz", "--base", base, "--head", head,
-                        "--repo", repo], capture_output=True, text=True)
-    print(r.stdout + r.stderr, end="")
-    print(f"exit {r.returncode}")
-```
-
-Output:
-
-```
-base 642443b, head cf77c66, parents of the head: []
-author "svelderrainruiz": the repository owner
-commit cf77c66: a commit with no parent, which is not checked; rebase the branch on the base branch
-1 finding; PARTNERS.md says what a partner's pull request may hold
-exit 1
-```
-
-
-### I-065: a file the owner adds under partners
-
-Row: [SYS-REQ-065](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-065). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-065.py
-```
-
-`i-065.py`:
-
-```python
-"""SYS-REQ-065: the check scans a file that the owner's commit adds under partners/.
-
-A throwaway repository beside the checkout: the base commit, then one commit (one parent) that adds
-partners/owner-notes.md with an e-mail address on line 1."""
-import os
-import subprocess
-import sys
-import tempfile
-
-ENV = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-       "GIT_AUTHOR_NAME": "Owner", "GIT_AUTHOR_EMAIL": "owner@example.invalid", "GIT_AUTHOR_DATE": "2026-12-04T12:00:00Z",
-       "GIT_COMMITTER_NAME": "Owner", "GIT_COMMITTER_EMAIL": "owner@example.invalid",
-       "GIT_COMMITTER_DATE": "2026-12-04T12:00:00Z"}
-
-
-def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], env=ENV, check=True, capture_output=True, text=True).stdout.strip()
-
-
-def write(repo, path, text):
-    os.makedirs(os.path.dirname(os.path.join(repo, path)) or repo, exist_ok=True)
-    with open(os.path.join(repo, path), "w", encoding="ascii", newline="\n") as f:
-        f.write(text)
-
-
-with tempfile.TemporaryDirectory(dir="..") as repo:
-    git(repo, "init", "-q", "-b", "main")
-    write(repo, "README.md", "base\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "base")
-    base = git(repo, "rev-parse", "HEAD")
-    write(repo, "partners/owner-notes.md", "contact: someone@example.com\n")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "owner notes")
-    head = git(repo, "rev-parse", "HEAD")
-    print(f"base {base[:7]}, head {head[:7]}")
-    r = subprocess.run([sys.executable, "-B", "tools/partner_check.py", "--author", "svelderrainruiz", "--author-type", "User",
-                        "--owner", "svelderrainruiz", "--base", base, "--head", head, "--repo", repo],
-                       capture_output=True, text=True)
-    print(r.stdout + r.stderr, end="")
-    print(f"exit {r.returncode}")
-```
-
-Output:
-
-```
-base 642443b, head 0f04b71
-author "svelderrainruiz": the repository owner
-commit 0f04b71: "partners/owner-notes.md" line 1: an e-mail address
-1 finding; PARTNERS.md says what a partner's pull request may hold
-exit 1
-```
-
-
-### I-066a: two trace exports stop the build
-
-Row: [SYS-REQ-066](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-066). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-066a.py
-```
-
-`i-066a.py`:
-
-```python
-"""SYS-REQ-066: a run folder whose NITraces holds two .xml files stops the build, which leaves no folder."""
-import shutil
-from pathlib import Path
-
-from concentrator import canonical
-
-scratch = Path("../i-066a")
-shutil.rmtree(scratch, ignore_errors=True)
-run = scratch / "run-00000000-0000-4000-8000-000000000000"
-traces = run / "NITraces"
-traces.mkdir(parents=True)
-(traces / "capture.det").write_bytes(b"")
-for name in ("first.xml", "second.xml"):
-    (traces / name).write_text("<calls/>\n", encoding="ascii")
-out = scratch / "canonical"
-try:
-    canonical.build(run, run / "stage6-verdict.json", run / "dett-events.json", out)
-    print("built")
-except canonical.CanonicalError as e:
-    print(f"CanonicalError: {e}")
-print(f"{out} exists: {out.exists()}")
-shutil.rmtree(scratch)
-```
-
-Output:
-
-```
-CanonicalError: ../i-066a/run-00000000-0000-4000-8000-000000000000/NITraces must hold exactly one *.xml file, not 2
-../i-066a/canonical exists: False
-```
-
-
-### I-066b: the VISA resource names kept
-
-Row: [SYS-REQ-066](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-066). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-066b.py
-```
-
-`i-066b.py`:
-
-```python
-"""SYS-REQ-066: `canonical.ni_calls` keeps a VISA resource name only when it is COMn or ASRLn::INSTR."""
-import shutil
-from pathlib import Path
-
-from concentrator import canonical
-
-RESOURCES = ("COM5", "ASRL3::INSTR", "GPIB0::1::INSTR", "TCPIP0::host::INSTR")
-
-
-def call(resource):
-    return ('<call type="NI-VISA" description="viOpen" process="customer.exe" thread="0x00001A2B">'
-            '<status type="ViStatus" code="0x00000000" name="VI_SUCCESS"/>'
-            f'<input time="12:00:00.000100"><parameter name="VISA resource name">{resource}</parameter></input>'
-            '<output time="12:00:00.000200"><parameter name="return count">5</parameter></output></call>')
-
-
-scratch = Path("../i-066b")
-shutil.rmtree(scratch, ignore_errors=True)
-scratch.mkdir()
-export = scratch / "trace.xml"
-export.write_text("<calls>" + "".join(call(r) for r in RESOURCES) + "</calls>\n", encoding="ascii")
-calls = canonical.ni_calls(export)
-print([c["resource"] for c in calls])
-print([(r, c["resource"] == r) for r, c in zip(RESOURCES, calls)])
-shutil.rmtree(scratch)
-```
-
-Output:
-
-```
-['COM5', 'ASRL3::INSTR', None, None]
-[('COM5', True), ('ASRL3::INSTR', True), ('GPIB0::1::INSTR', False), ('TCPIP0::host::INSTR', False)]
-```
+Verdict: **Verified** at `3806900` ([Re-check runs](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#re-check-runs)). At `9c772d6` it failed, because `status --html PATH` wrote the page to any path given, a network share included ([ecosystem#50](https://github.com/svelderrainruiz/ecosystem/issues/50)). `aa95153` made the concentrator refuse a path that would take the page off the laptop, and the fit criterion names the one extra copy that `--html` writes. The independent review of `aa95153` then found that a `\??\UNC\…` or `\??\GLOBALROOT\Device\Mup\…` path still reached a share, and that a path whose resolution failed gave a traceback; `9b9f042` refuses both. The delta review of `972503f` then found that a `\\?\` or `\??\` path into a OneDrive folder was written; `9d753eb` refuses it. A Copilot review of the pull request then found that a path through a symlink loop passed the check, so the status files were written before the page's write failed; `ef41e0c` refuses it. Two more reviews found that a long path's refusal lost its reason when the line was cut, and that a path in a missing folder passed the check, so the status files were written before the copy failed; `95ea148` fixes both. Its folder check then looked at the path as given: a `\??\` path into an existing folder was refused, and a symlink into a missing folder or a target that is a folder passed, so the status files were written before the copy failed; `b445b6b` checks where the path resolves instead. A junction to a folder that no longer exists still passed, because it resolved to a missing path in an existing folder; `fc7d32b` refuses a target that exists but is not a file. A Copilot review then found that on POSIX a `..` after a symlink into a OneDrive folder was removed as text before the link was followed, so the check looked beside the link while the write went into the OneDrive folder; `2ced973` resolves the path as given. The independent review then found that on POSIX `missing/../x.html` passed, because resolving drops `missing/..` as text while the open fails, so the status files were written before the copy failed; `bf7a831` also checks the folder of the path as given. The independent review then found that on Windows a `\\?\` or `\??\` path with a `.` or `..` part passed, because the check removes the part as text while Windows opens the path as written, so the status files were written before the copy failed; `65ecea8` refuses such a path. Its review found that such a path whose folder name ends in a dot or a space passed for the same reason; `065db2a` checks the folder exactly as the write opens it, prefix included. Its review found that a folder name ending in a space and reserved names such as `COM9` still passed the checks, so the write failed after the status files were written; `5aa0fcb` writes the page before the status files and refuses a failed write in one line, so nothing is written for any failure of the write itself. Its review showed that the write emptied an existing file before failing, while the line said nothing was written; `56faf8b` stages the page beside the target and replaces the target with it, so a failed write keeps the old page, and writes to the resolved path, where the checks looked; `eafd40d` changes only the test; and `ab3fb40` names the staging file `.concentrator-*.tmp`, because a staging name borrowed from the target refused a valid long name and turned a `name:stream` target into a stream of a new, empty file. `3806900` resolves the path once, for the checks, and writes the page there, because a second resolving after collecting could follow a link retargeted into a OneDrive folder. Line numbers are those of `3806900`; `b12cc68`, `aa95153`, `9b9f042`, `9d753eb`, `ef41e0c`, `95ea148`, `b445b6b`, `fc7d32b`, `2ced973`, `bf7a831`, `65ecea8`, `065db2a`, `5aa0fcb`, `56faf8b`, `eafd40d`, `ab3fb40` and `3806900` do not change `remote_script` or `concentrator.example.json`.
 
 ---
 
