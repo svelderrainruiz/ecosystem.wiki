@@ -1,159 +1,33 @@
-# Ecosystem: system requirements verification evidence, batches 1 and 2 (part 13 of 16)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 (part 13 of 19)
 
-### I-053b: each value of the workstation section has its own state
+## Batch 3 runs
 
-Row: [SYS-REQ-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-053). Ran on the workstation at `aa95153`; exit code 0. The first answer is the one quoted in [ecosystem#49](https://github.com/svelderrainruiz/ecosystem/issues/49).
+Batch 3 is [ecosystem#37](https://github.com/svelderrainruiz/ecosystem/issues/37): SYS-REQ-006 and SYS-REQ-050, checked on 2026-12-05 against `main` at `422cfaa` (`422cfaa6ed2e568aa3a87c58f7531f7503b62233`, the merge of #53) and ecosystem-site `main` at `de1f62d`, which has not moved since batch 2. SYS-REQ-006's host check, `tools/check-host-python.py`, and its tests, `test_check_host_python.py`, are new in this batch.
 
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-053b.py
-```
-
-`i-053b.py`:
-
-```python
-"""SYS-REQ-053: each value of the workstation section has its own state, for the answer of ecosystem#49 and two others."""
-import json
-
-from concentrator import collectors
-
-ANSWERS = {
-    "issue 49": "@@owui\n@@pg\n@@ollama\n{\"version\":\"0.9\"}\n@@df\nFilesystem Size Used Avail Use% Mounted\n/dev/sda1 100G 50G 50G 50% /\n",
-    "inactive": "@@owui\ninactive\n@@pg\npostgresql.service loaded failed failed PostgreSQL RDBMS\n@@ollama\ncurl exit 7\n@@df\n",
-    "active": "@@owui\nactive\n@@pg\npostgresql.service loaded active exited PostgreSQL RDBMS\n@@ollama\n{\"version\":\"0.12.3\"}\n"
-              "@@df\nFilesystem Size Used Avail Use% Mounted\n/dev/nvme0n1p2 1.8T 700G 1.1T 40% /\n",
-}
-for name, out in ANSWERS.items():
-    print(name, json.dumps(collectors.parse_remote(out)))
-```
-
-Output:
-
-```
-issue 49 {"owui_unit": {"state": "unknown", "reason": "no answer from systemctl is-active"}, "postgres": {"state": "unknown", "reason": "no postgresql unit"}, "ollama": {"state": "ok", "version": "0.9"}, "disk_root": {"state": "ok", "size": "100G", "used": "50G", "avail": "50G", "use": "50%"}}
-inactive {"owui_unit": {"state": "unknown", "reason": "systemctl is-active printed inactive, not active", "status": "inactive"}, "postgres": [{"state": "unknown", "reason": "postgresql.service is failed, not active", "unit": "postgresql.service", "active": "failed"}], "ollama": {"state": "unknown", "reason": "Ollama at 127.0.0.1:11434 on the workstation did not answer (curl exit 7: nothing answers on that port)"}, "disk_root": {"state": "unknown", "reason": "df -h / printed no usable line"}}
-active {"owui_unit": {"state": "ok", "status": "active"}, "postgres": [{"state": "ok", "unit": "postgresql.service", "active": "active"}], "ollama": {"state": "ok", "version": "0.12.3"}, "disk_root": {"state": "ok", "size": "1.8T", "used": "700G", "avail": "1.1T", "use": "40%"}}
-```
-
-
-### I-056: the command run on the workstation
-
-Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the workstation at `9c772d6`, and again at `aa95153` with the same output; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-056.py
-```
-
-`i-056.py`:
-
-```python
-"""SYS-REQ-056: the command the concentrator runs on the workstation."""
-from concentrator import collectors
-
-print(collectors.remote_script("open-webui.service", 11434))
-```
-
-Output:
-
-```
-echo @@owui; systemctl is-active open-webui.service; echo @@pg; systemctl list-units --type=service --all --no-legend --plain 'postgresql*'; echo @@ollama; curl -s --max-time 5 http://127.0.0.1:11434/api/version || echo curl exit $?; echo; echo @@df; df -h /
-```
-
-
-### I-056b: the sensitive-string scan
-
-Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the laptop in the branch's checkout at `3806900`; exit code 0. `SCAN_WORDS` held nine words: the laptop's host name, a part of the workstation's host name, the operator's user names on both hosts, the workstation's four IPv4 addresses (its SSH address among them) and one organisation name.
-
-```
-> $env:SCAN_WORDS='<the nine words>'; python -B ..\inspect\i-056b.py 7413821 3806900
-```
-
-`i-056b.py`:
-
-```python
-"""SYS-REQ-056: the sensitive-string scan of the lines a change adds, and of the committed example configuration.
-
-Usage: python3 i-056b.py BASE HEAD. SCAN_WORDS holds the operator's real host names, user names and addresses, comma-separated;
-it is set only in the shell that runs the scan, so they are not published here. Each check prints its hits, then its count.
-"""
-import os
-import re
-import subprocess
-import sys
-
-base, head = sys.argv[1], sys.argv[2]
-words = [w for w in os.environ.get("SCAN_WORDS", "").split(",") if w]
-diff = subprocess.run(["git", "diff", "--unified=0", f"{base}..{head}"], capture_output=True, text=True, check=True).stdout
-added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
-example = subprocess.run(["git", "show", f"{head}:concentrator/concentrator.example.json"], capture_output=True, text=True,
-                         check=True).stdout.splitlines()
-ALLOWED_HOSTS = ("127.0.0.1", "localhost", "github.com", "api.github.com")
-CHECKS = {
-    "an operator word from SCAN_WORDS": lambda t: [w for w in words if w.lower() in t.lower()],
-    "an IPv4 address other than 127.0.0.1": lambda t: re.findall(r"\b(?!127\.0\.0\.1\b)\d{1,3}(?:\.\d{1,3}){3}\b", t),
-    "an e-mail address (systemd unit names such as postgresql@16-main.service excluded)":
-        lambda t: [m for m in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", t) if not m.endswith(".service")],
-    "a profile or home path": lambda t: re.findall(r"(?i)[a-z]:[\\\\/]+users[\\\\/]|/home/|/Users/", t),
-    "a URL host outside .example": lambda t: [h for h in re.findall(r"https?://([^/:\s\"'`)]+)", t)
-                                             if not h.endswith(".example") and h not in ALLOWED_HOSTS],
-}
-print(f"{len(words)} operator words; {len(added)} added lines in {base}..{head}; {len(example)} lines in concentrator.example.json")
-for what, find in CHECKS.items():
-    for source, lines in (("added", added), ("example", example)):
-        hits = [hit for line in lines for hit in find(line)]
-        for hit in hits:
-            print(f"  {source}: {what}: {hit}")
-        print(f"{source}: {what}: {len(hits)}")
-```
-
-Output:
-
-```
-9 operator words; 899 added lines in 7413821..3806900; 20 lines in concentrator.example.json
-added: an operator word from SCAN_WORDS: 0
-example: an operator word from SCAN_WORDS: 0
-added: an IPv4 address other than 127.0.0.1: 0
-example: an IPv4 address other than 127.0.0.1: 0
-added: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
-example: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-added: a profile or home path: 32
-example: a profile or home path: 0
-added: a URL host outside .example: 0
-example: a URL host outside .example: 0
-```
-
-The thirty-two profile-or-home-path hits come from sixteen added lines, all on this page: the check's own pattern in the copy of this script, the earlier output of this scan, and the sentences that explain it. `git diff --unified=0 7413821..3806900 -- . ':!docs/installer-spec/syrs-evidence.md'` has no added line with either string. Without the exclusion, the e-mail check finds `postgresql@16-main.service` five times in the added test lines, a systemd unit name.
+| Where | Command | Result lines |
+|-------|---------|--------------|
+| The laptop, the branch of #37 at `5e84c66` (`5e84c662a70004990b017ef2be03296f3719de9d`) | `python -m unittest tests.test_check_host_python -v` | `Ran 10 tests in 0.002s`, `OK` |
+| The laptop, the branch of #37 at `0df5f33` (`0df5f33566ef5c770e3e011254f37b441585abce`), after the review of #57, which found that an 8.3 short path under the home folder (`C:\Users\ALICE~1\...`) was printed unshortened | `python -m unittest tests.test_check_host_python -v` | `Ran 11 tests in 0.002s`, `OK`; the new test is `test_an_8_3_short_path_under_home_is_expanded_or_shortened_to_home` |
+| The laptop, the same tests against three changes of `tools/check-host-python.py`, each restored afterwards | `python -m unittest tests.test_check_host_python` | the 8.3 paths not expanded to their long form: `Ran 11 tests`, `FAILED (failures=1)`; the home folder's short form not shortened to `~`: `FAILED (failures=1)`; both removed: `FAILED (failures=1)`; each time the failure is `test_an_8_3_short_path_under_home_is_expanded_or_shortened_to_home` |
+| The laptop, the script of `0df5f33` | `python tools/check-host-python.py` | `RESULT: PASS`, exit 0; the output is the same, line for line, as the one under SYS-REQ-006 |
+| The laptop, the tests of `5e84c66` against seven changes of its `tools/check-host-python.py`, each restored afterwards | `python -m unittest tests.test_check_host_python` | the version comparison removed: `FAILED (failures=6)`; the company check removed: `FAILED (failures=1)` (`test_a_registration_of_another_company_is_not_cpython`); the exception for `/usr/bin/python3` removed: `FAILED (failures=1)` (`test_the_os_owned_python3_and_the_python3_n_it_links_to_are_excluded`); a `/usr/bin/python3.N` excepted without checking that `/usr/bin/python3` links to it: `FAILED (failures=1)` (`test_another_python3_n_in_usr_bin_is_not_excluded`); an orphaned key made a failure: `FAILED (failures=1)` (`test_an_orphaned_key_warns_and_does_not_fail`); the home folder not shortened to `~`: `FAILED (failures=2)`; the user and host names not redacted: `FAILED (failures=1)` (`test_a_user_or_host_name_outside_home_is_redacted`) |
+| History: the laptop (Windows 11, CPython 3.14.4), the script of `5e84c66` (`5e84c662a70004990b017ef2be03296f3719de9d`), unchanged at `1154497` and `8bca54e`, before the implementation check | `python tools/check-host-python.py` | `RESULT: PASS`, exit 0; the output is under SYS-REQ-006 |
+| History: the workstation (Linux, CPython 3.14.4), a fresh clone of the branch of #37 at `1154497` (`1154497cbd6440a6f6577232874ad9f1955573e3`), before the implementation check | `python3 tools/check-host-python.py` | `RESULT: PASS`, exit 0; the same lines as the run at `12ec1f6` under SYS-REQ-006 |
+| The laptop, the branch of #37 at `12ec1f6` (`12ec1f687d6f78362871dcc938b820a721aa7e45`), after Copilot's review of #57 (the implementation check, an empty `PATH` entry, the exit statuses of `py -0p`, `where.exe` and `which`) | `python -m unittest tests.test_check_host_python -v` | `Ran 16 tests in 0.003s`, `OK` |
+| The laptop, the same tests against six changes of `tools/check-host-python.py`, each restored afterwards, run with `python -B` and no cached bytecode | `python -B -m unittest tests.test_check_host_python` | each `Ran 16 tests`; an empty `PATH` entry dropped instead of read as `.`: `FAILED (errors=1)` (`test_an_empty_path_entry_is_the_current_folder`: the `which -a` query no longer names `python3.12`); a company other than `PythonCore` failed as not CPython: `FAILED (failures=1)` (`test_another_companys_cpython_3_14_4_passes`); the implementation check removed: `FAILED (failures=1)` (`test_an_interpreter_whose_implementation_is_pypy_fails`); a nonzero `py -0p` exit judged only when nothing is listed: `FAILED (failures=1)` (`test_a_failing_py_0p_fails_even_with_entries_listed`); the `where.exe` exit status not checked: `FAILED (failures=1)` (`test_where_exe_finding_nothing_is_normal_but_an_error_fails`); the `which` exit status not checked: `FAILED (failures=1)` (`test_which_failing_other_than_by_finding_nothing_fails`) |
+| The laptop, the branch of #37 at `5f843c9` (`5f843c9f52fd8c12d51f8cd0afd21621399ca8c6`), after Copilot's review of `f21b8a5` (PEP 514 keys and `PATH` folders that exist but cannot be read, an empty `PATH`) | `python -B -m unittest tests.test_check_host_python -v` | `Ran 19 tests in 0.003s`, `OK` |
+| The laptop, the same tests against five changes of `tools/check-host-python.py`, each restored afterwards, run with `python -B` and no cached bytecode | `python -B -m unittest tests.test_check_host_python` | each `Ran 19 tests`; an unreadable PEP 514 root key skipped as if missing: `FAILED (failures=1)` (`test_an_unreadable_pep_514_key_fails_and_is_not_called_orphaned`); an unreadable `InstallPath` taken for an orphaned key: `FAILED (failures=1)` (the same test); an unreadable `ExecutablePath` taken as absent: `FAILED (failures=1)` (the same test); a `PATH` folder that cannot be listed skipped: `FAILED (failures=1)` (`test_a_path_folder_that_cannot_be_listed_fails_and_a_missing_one_is_skipped`); an empty `PATH` read as no folder: `FAILED (errors=1)` (`test_an_empty_path_is_the_current_folder`: the `which -a` query no longer names `python3.12`) |
+| History: the laptop (Windows 11, CPython 3.14.4), the branch of #37 at `12ec1f6` (`12ec1f687d6f78362871dcc938b820a721aa7e45`), with the implementation check | `python tools/check-host-python.py` | `RESULT: PASS`, exit 0; the same lines as the run at `fc4c7b5` under SYS-REQ-006 |
+| History: the workstation (Linux, CPython 3.14.4), a fresh clone of the branch of #37 at `12ec1f6` (`12ec1f687d6f78362871dcc938b820a721aa7e45`) | `python3 tools/check-host-python.py` | `RESULT: PASS`, exit 0; the same lines as the run at `fc4c7b5` under SYS-REQ-006 |
+| History: the laptop (Windows 11, CPython 3.14.4), the branch of #37 at `5f843c9` (`5f843c9f52fd8c12d51f8cd0afd21621399ca8c6`) | `python tools/check-host-python.py` | `RESULT: PASS`, exit 0; the same lines as the run at `fc4c7b5` under SYS-REQ-006 |
+| History: the workstation (Linux, CPython 3.14.4), a fresh clone of the branch of #37 at `5f843c9` (`5f843c9f52fd8c12d51f8cd0afd21621399ca8c6`) | `python3 tools/check-host-python.py` | `RESULT: PASS`, exit 0; the same lines as the run at `fc4c7b5` under SYS-REQ-006 |
+| The laptop, the branch of #37 at `fc4c7b5` (`fc4c7b506c30e902a719dd8f93fc2458278968a1`), after Copilot's review of `55352b3` (a registered executable that cannot be inspected was taken as missing) and a sweep of the script for every other error, odd exit or empty result taken as absent | `python -B -m unittest tests.test_check_host_python -v` | `Ran 27 tests in 0.007s`, `OK` |
+| The laptop, the same tests against ten changes of `tools/check-host-python.py`, each restored afterwards, run with `python -B` and no cached bytecode | `python -B -m unittest tests.test_check_host_python` | each `Ran 27 tests` and `FAILED (failures=1)`, the failure being the test named: `Probe.exists` back on `os.path.lexists` (`test_exists_is_false_only_for_a_missing_path_and_realpath_is_strict`); `Probe.realpath` not strict (the same test); a registered executable that cannot be inspected taken as missing (`test_a_registered_interpreter_that_cannot_be_inspected_fails`); a PEP 514 value that is not a string taken as absent (`test_a_pep_514_value_that_is_not_a_string_fails`); `py -0p` exiting 0 with no output accepted (`test_py_0p_or_where_exe_exiting_0_with_no_output_fails`); `where.exe` exiting 0 with no output accepted (the same test); `which` exiting 0 with no output accepted (`test_which_exiting_0_with_no_output_fails`); a `which` path that cannot be resolved judged as if unresolved (`test_a_path_that_cannot_be_resolved_fails`); a `/usr/bin/python3` that cannot be inspected taken as absent (`test_an_os_owned_python3_that_cannot_be_inspected_fails`); the 8.3 alias of a user or host name not redacted (`test_the_8_3_alias_of_a_long_user_name_is_redacted`) |
+| The laptop (Windows 11, CPython 3.14.4), the branch of #37 at `fc4c7b5` (`fc4c7b506c30e902a719dd8f93fc2458278968a1`) | `python -B tools/check-host-python.py` | `RESULT: PASS`, exit 0; the output is under SYS-REQ-006 |
+| The workstation (Linux, CPython 3.14.4), a fresh clone of the branch of #37 at `fc4c7b5` (`fc4c7b506c30e902a719dd8f93fc2458278968a1`) | `python3 tools/check-host-python.py` | `RESULT: PASS`, exit 0; the output is under SYS-REQ-006 |
+| The workstation, the same clone at `fc4c7b5` | `PYTHONWARNINGS=error::ResourceWarning python3 -m unittest discover -s tests -t .` (CI's command) | `Ran 1836 tests in 102.970s`, `OK (skipped=5)` |
+| The laptop, a checkout of `422cfaa` | `python -m unittest tests.test_installer_logs -v` | `Ran 18 tests in 0.137s`, `OK (skipped=3)`; the skips are two time-zone tests (no `tzdata` on the laptop) and `test_symlinked_folder_is_not_followed` (no symlinks under the laptop's account), none of them [[INST-TC-049]]'s |
+| CI run [47449824724](https://github.com/svelderrainruiz/ecosystem/actions/runs/47449824724) on `422cfaa`, job `unit tests` | the workflow's test step | `Successfully set up CPython (3.14.4)`; `Ran 1809 tests in 176.599s`, `OK (skipped=24)` |
 
 ---
 
