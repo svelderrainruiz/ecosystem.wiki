@@ -1,159 +1,167 @@
-# Ecosystem: system requirements verification evidence, batches 1 to 3 (part 16 of 19)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 16 of 23)
 
-### I-053b: each value of the workstation section has its own state
+## SYS-REQ-026
 
-Row: [SYS-REQ-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-053). Ran on the workstation at `aa95153`; exit code 0. The first answer is the one quoted in [ecosystem#49](https://github.com/svelderrainruiz/ecosystem/issues/49).
+Verdict: **fails; stays `specified`**. No passing install of the Ecosystem Runner is recorded on either machine, and the planning record, ecosystem-control#482, was opened on 2026-12-01, before any such record could exist. Issue: [#59](https://github.com/svelderrainruiz/ecosystem/issues/59).
 
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-053b.py
-```
-
-`i-053b.py`:
-
-```python
-"""SYS-REQ-053: each value of the workstation section has its own state, for the answer of ecosystem#49 and two others."""
-import json
-
-from concentrator import collectors
-
-ANSWERS = {
-    "issue 49": "@@owui\n@@pg\n@@ollama\n{\"version\":\"0.9\"}\n@@df\nFilesystem Size Used Avail Use% Mounted\n/dev/sda1 100G 50G 50G 50% /\n",
-    "inactive": "@@owui\ninactive\n@@pg\npostgresql.service loaded failed failed PostgreSQL RDBMS\n@@ollama\ncurl exit 7\n@@df\n",
-    "active": "@@owui\nactive\n@@pg\npostgresql.service loaded active exited PostgreSQL RDBMS\n@@ollama\n{\"version\":\"0.12.3\"}\n"
-              "@@df\nFilesystem Size Used Avail Use% Mounted\n/dev/nvme0n1p2 1.8T 700G 1.1T 40% /\n",
-}
-for name, out in ANSWERS.items():
-    print(name, json.dumps(collectors.parse_remote(out)))
-```
-
-Output:
-
-```
-issue 49 {"owui_unit": {"state": "unknown", "reason": "no answer from systemctl is-active"}, "postgres": {"state": "unknown", "reason": "no postgresql unit"}, "ollama": {"state": "ok", "version": "0.9"}, "disk_root": {"state": "ok", "size": "100G", "used": "50G", "avail": "50G", "use": "50%"}}
-inactive {"owui_unit": {"state": "unknown", "reason": "systemctl is-active printed inactive, not active", "status": "inactive"}, "postgres": [{"state": "unknown", "reason": "postgresql.service is failed, not active", "unit": "postgresql.service", "active": "failed"}], "ollama": {"state": "unknown", "reason": "Ollama at 127.0.0.1:11434 on the workstation did not answer (curl exit 7: nothing answers on that port)"}, "disk_root": {"state": "unknown", "reason": "df -h / printed no usable line"}}
-active {"owui_unit": {"state": "ok", "status": "active"}, "postgres": [{"state": "ok", "unit": "postgresql.service", "active": "active"}], "ollama": {"state": "ok", "version": "0.12.3"}, "disk_root": {"state": "ok", "size": "1.8T", "used": "700G", "avail": "1.1T", "use": "40%"}}
-```
+| Condition | Evidence |
+|-----------|----------|
+| A record of a passing install on the laptop. | **None.** I-027b: `EcosystemRunner uninstall key: False`. ecosystem-control#341, "Demonstrate that the Ecosystem installer delivers a working runner on Windows", is `OPEN`, last updated 2026-11-25 (I-026a). No versioned release exists to install: `gh release list` shows `0` tags matching `^v[0-9]` (I-026a); the `installer-test-*` kits are test builds with a stand-in runner payload ([#56](https://github.com/svelderrainruiz/ecosystem/issues/56)). |
+| A record of a passing install on the workstation. | **None.** The workstation is Linux; the installer is for Windows. |
+| The planning record is dated after the later of the two. | **Fails.** ecosystem-control#482, "First ecosystem persona", is dated `2026-12-01T12:13:55Z` and says "Blocked by: installer delivery" (I-026a); this inventory, [#38](https://github.com/svelderrainruiz/ecosystem/issues/38), is dated 2026-12-04T12:47:13Z. Both precede any passing install record. Either the planning record is re-dated by a new record opened after both installs pass, or the row is changed to allow the inventory before delivery. |
 
 
-### I-056: the command run on the workstation
+## SYS-REQ-027
 
-Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the workstation at `9c772d6`, and again at `aa95153` with the same output; exit code 0.
+Verdict: **stays `specified`**. Neither machine runs the first persona. Issue: [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
 
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-056.py
-```
-
-`i-056.py`:
-
-```python
-"""SYS-REQ-056: the command the concentrator runs on the workstation."""
-from concentrator import collectors
-
-print(collectors.remote_script("open-webui.service", 11434))
-```
-
-Output:
-
-```
-echo @@owui; systemctl is-active open-webui.service; echo @@pg; systemctl list-units --type=service --all --no-legend --plain 'postgresql*'; echo @@ollama; curl -s --max-time 5 http://127.0.0.1:11434/api/version || echo curl exit $?; echo; echo @@df; df -h /
-```
+| Condition | Evidence |
+|-----------|----------|
+| On the laptop, a question to the persona is answered by a model process on the laptop. | **Not shown.** Ollama listens on `127.0.0.1:11434` with 11 models, but no Open WebUI runs on the laptop (`open-webui on PATH: False`, `open_webui importable: False`, nothing listens on 8080 or 3000), and the concentrator's laptop Open WebUI URL is `scheme https, port 443, loopback False`, a third-party host (I-027b). No persona is defined. |
+| On the workstation, a question to the persona is answered by a model process on the workstation. | **Not shown.** Open WebUI 0.13.4 runs (`open-webui.service loaded active running`) on Ollama at `127.0.0.1:11435` (I-027a), but its four workspace models are `alw-judge-helper` (`qwen3:8b`) and `wei04-coder`, `wei05-coder` and `wei06-coder` (`qwen2.5-coder:7b`), none of them the first persona (I-041a). |
 
 
-### I-056b: the sensitive-string scan
+## SYS-REQ-028
 
-Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the laptop in the branch's checkout at `3806900`; exit code 0. `SCAN_WORDS` held nine words: the laptop's host name, a part of the workstation's host name, the operator's user names on both hosts, the workstation's four IPv4 addresses (its SSH address among them) and one organisation name.
+Verdict: **stays `specified`**. Both candidate models are local and accept images on both machines, but no persona uses either. Issue: [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
 
-```
-> $env:SCAN_WORDS='<the nine words>'; python -B ..\inspect\i-056b.py 7413821 3806900
-```
+| Condition | Evidence |
+|-----------|----------|
+| The persona's model accepts an image as input. | **Not shown**, no persona. Both candidates are installed with the same IDs on both machines, `qwen2.5vl:3b` (`fb90415cde1e`, 3.2 GB) and `gemma4:e4b` (`dc35e8d9c606`, 6.6 GB), and `ollama show` lists `vision` for both (I-027a, I-027b). None of the four workspace models has `vision` set (`vision None`, I-041a). |
+| A call to the persona sends no request beyond its machine. | **Not shown**: no persona, no traffic capture. The laptop also has `deepseek-v4.1-flash:cloud`, a model that runs remotely (I-027b), which the persona must not use. |
 
-`i-056b.py`:
 
-```python
-"""SYS-REQ-056: the sensitive-string scan of the lines a change adds, and of the committed example configuration.
+## SYS-REQ-029
 
-Usage: python3 i-056b.py BASE HEAD. SCAN_WORDS holds the operator's real host names, user names and addresses, comma-separated;
-it is set only in the shell that runs the scan, so they are not published here. Each check prints its hits, then its count.
-"""
-import os
-import re
-import subprocess
-import sys
+Verdict: **stays `specified`**. No bake-off record exists. Issue: [#60](https://github.com/svelderrainruiz/ecosystem/issues/60).
 
-base, head = sys.argv[1], sys.argv[2]
-words = [w for w in os.environ.get("SCAN_WORDS", "").split(",") if w]
-diff = subprocess.run(["git", "diff", "--unified=0", f"{base}..{head}"], capture_output=True, text=True, check=True).stdout
-added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
-example = subprocess.run(["git", "show", f"{head}:concentrator/concentrator.example.json"], capture_output=True, text=True,
-                         check=True).stdout.splitlines()
-ALLOWED_HOSTS = ("127.0.0.1", "localhost", "github.com", "api.github.com")
-CHECKS = {
-    "an operator word from SCAN_WORDS": lambda t: [w for w in words if w.lower() in t.lower()],
-    "an IPv4 address other than 127.0.0.1": lambda t: re.findall(r"\b(?!127\.0\.0\.1\b)\d{1,3}(?:\.\d{1,3}){3}\b", t),
-    "an e-mail address (systemd unit names such as postgresql@16-main.service excluded)":
-        lambda t: [m for m in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", t) if not m.endswith(".service")],
-    "a profile or home path": lambda t: re.findall(r"(?i)[a-z]:[\\\\/]+users[\\\\/]|/home/|/Users/", t),
-    "a URL host outside .example": lambda t: [h for h in re.findall(r"https?://([^/:\s\"'`)]+)", t)
-                                             if not h.endswith(".example") and h not in ALLOWED_HOSTS],
-}
-print(f"{len(words)} operator words; {len(added)} added lines in {base}..{head}; {len(example)} lines in concentrator.example.json")
-for what, find in CHECKS.items():
-    for source, lines in (("added", added), ("example", example)):
-        hits = [hit for line in lines for hit in find(line)]
-        for hit in hits:
-            print(f"  {source}: {what}: {hit}")
-        print(f"{source}: {what}: {len(hits)}")
-```
+| Condition | Evidence |
+|-----------|----------|
+| The bake-off record scores both models on the same test set. | **None.** `gh search issues --owner svelderrainruiz "bake-off"` finds ecosystem-control#482, which plans the bake-off and says its results will be posted there, and has `comments 0` (I-026a); the other hits are this batch, older planning issues and labview-benchmark-actor#150, none a scored record. No file named `*bakeoff*` or `*bake-off*` is on the workstation (I-027a); the laptop's four matches of its bake-off, test-set and label search are counted, not listed, and none is a north-star test set (I-027b). |
+| … and states each model's peak memory on the laptop's GPU. | **None.** The laptop's GPU is `NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 8151 MiB` (I-027b), the 8 GB bound. |
+| The persona's model is the highest scorer whose peak is at most 8 GB. | **Not shown**, no persona. |
 
-Output:
 
-```
-9 operator words; 899 added lines in 7413821..3806900; 20 lines in concentrator.example.json
-added: an operator word from SCAN_WORDS: 0
-example: an operator word from SCAN_WORDS: 0
-added: an IPv4 address other than 127.0.0.1: 0
-example: an IPv4 address other than 127.0.0.1: 0
-added: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
-example: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-added: a profile or home path: 32
-example: a profile or home path: 0
-added: a URL host outside .example: 0
-example: a URL host outside .example: 0
-```
+## SYS-REQ-030
 
-The thirty-two profile-or-home-path hits come from sixteen added lines, all on this page: the check's own pattern in the copy of this script, the earlier output of this scan, and the sentences that explain it. `git diff --unified=0 7413821..3806900 -- . ':!docs/installer-spec/syrs-evidence.md'` has no added line with either string. Without the exclusion, the e-mail check finds `postgresql@16-main.service` five times in the added test lines, a systemd unit name.
+Verdict: **stays `specified`**. No north star built from wei05's fixtures and no persona reader exist. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| For a north star built from wei05's test fixtures, the persona lists every indexed frame, split and hit with 0 differences from `index.json`, and names the metric group's channels. | **Not shown.** The workstation's LBA clone at `bd91905` has the `wei05-golden` fixture: 4 PNG frames, `golden.json` and one split, `images-00001.tdms` with its index (I-027a). It is not a north star: it has no `northstar.tdms`, no `index.json`, no `Hits` and no metric group. The laptop has 32 `northstar*.tdms` files, at most 5833 bytes, all inside wei05 or LBA test-run folders, with 6 distinct contents (I-027b); none is the north star of SYS-REQ-030 built and kept as a test input. |
+| For the workstation's north star, the persona reads the metric group and reports 0 frames. | **Not shown.** No `northstar*.tdms` is on the workstation (I-027a), and no persona. |
+
+
+## SYS-REQ-031
+
+Verdict: **stays `specified`**. No persona reader, and no npTDMS pin. Issues: [#62](https://github.com/svelderrainruiz/ecosystem/issues/62), [#63](https://github.com/svelderrainruiz/ecosystem/issues/63).
+
+| Condition | Evidence |
+|-----------|----------|
+| The reader's interpreter prints `Python 3.14.4`. | Both machines have CPython 3.14.4 (I-027a: `Python 3.14.4`; I-027b: `3.14.4`), but no persona reader exists to run on it. |
+| … and imports `nptdms` at the version pinned for the release (SYS-REQ-015). | **Not shown.** The laptop imports `nptdms 1.14.0` with `numpy 2.5.5` (I-027b); the workstation cannot import it (`nptdms importable: False`, I-027a). `installer/pins.json` at `7b7a088` pins neither npTDMS nor NumPy (`git grep -c` finds nothing, exit 1), as Open Issue 4 says, so there is no pinned version to compare with. |
+
+
+## SYS-REQ-032
+
+Verdict: **stays `specified`**. No persona session on the laptop, and no traffic capture. Issue: [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| While the persona on the laptop reads frames, a capture of its outbound traffic holds 0 bytes of frame data, PNG, on-screen text or frame description. | **Not shown**: no persona on the laptop (SYS-REQ-027). |
+| Any other outbound payload is redacted metadata. | **Not shown**, as above. |
+
+
+## SYS-REQ-033
+
+Verdict: **stays `specified`**. No labelled test set and no persona exist, so this capability cannot be scored. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| 100 % of the capture times in `ImageIndex` of the test north star decode to the recorded pixel SHA-256. | **Not shown**: no test north star with an `ImageIndex` (SYS-REQ-030), no reader. |
+
+
+## SYS-REQ-034
+
+Verdict: **stays `specified`**. No labelled test set and no persona exist, so this capability cannot be scored. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| A frame altered in one byte is refused in 100 % of cases; an unchanged frame is used. | **Not shown**: no reader. |
+
+
+## SYS-REQ-035
+
+Verdict: **stays `specified`**. No labelled test set and no persona exist, so this capability cannot be scored. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| Each hit of the test set gets a description; at least 90 % name the labelled application and window state. | **Not shown**: no labelled hits. The only label files found on the workstation are 15 copies of projectbuddy's `pilot-labels.json`, which label claims (`claim`, `kind`, `label`, `reason`), not frames, and 12 files of Copilot session-state folders (I-027a). |
+
+
+## SYS-REQ-036
+
+Verdict: **stays `specified`**. No labelled test set and no persona exist, so this capability cannot be scored. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| At least 90 % of the test frames: the labelled application and window state. | **Not shown**: no labelled frames. |
+
+
+## SYS-REQ-037
+
+Verdict: **stays `specified`**. No labelled test set and no persona exist, so this capability cannot be scored. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| A character error rate of at most 5 % over the labelled text. | **Not shown**: no labelled text. |
+
+
+## SYS-REQ-038
+
+Verdict: **stays `specified`**. No labelled test set and no persona exist, so this capability cannot be scored. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| At least 90 % of the labelled pairs: the labelled change; 100 % of identical pairs: no change. | **Not shown**: no labelled pairs. |
+
+
+## SYS-REQ-039
+
+Verdict: **stays `specified`**. No labelled test set and no persona exist, so this capability cannot be scored. Issues: [#61](https://github.com/svelderrainruiz/ecosystem/issues/61), [#62](https://github.com/svelderrainruiz/ecosystem/issues/62).
+
+| Condition | Evidence |
+|-----------|----------|
+| At least 90 % of the points asked within 5 % of the axis range. | **Not shown**: no test north star with a metric group, no rendered charts. |
+
+
+## SYS-REQ-040
+
+Verdict: **fails; stays `specified`**. A persona was prioritized after grant G22 without naming a capability that it augments. Issue: [#67](https://github.com/svelderrainruiz/ecosystem/issues/67).
+
+| Condition | Evidence |
+|-----------|----------|
+| Each prioritized persona's record names the capability of SYS-REQ-033 to SYS-REQ-039 that it augments. | **Fails.** G22 was merged in ecosystem-ops#49 at `2026-12-01T12:13:11Z` (`4e51a65b63218024e8c8d2f5f553644a4521905e`). Since then, ecosystem-control#498 ("Concentrator v0.1.2: install the sandbox VS Code + benchmark actor persona entry", `2026-12-01T16:10:35Z`) and [ecosystem#24](https://github.com/svelderrainruiz/ecosystem/issues/24) ("Persona: read the canonical run-a79502ec capture through a derived, read-only folder", `2026-12-04T07:02:44Z`) prioritized the Benchmark Actor persona; neither body names `frame-extract`, `hash-verify`, `hit-correlate`, `ui-state`, `ocr`, `frame-diff`, `chart-read` or "augment" (`names a capability of SYS-REQ-033 to 039: false`, I-026a). |
+| 0 prioritized personas lack one. | **Fails**: at least one, the Benchmark Actor persona. Its records could name the capability it augments, or the operator could record it as an exception to G22. The workstation's four Open WebUI personas were created on 2026-11-30, before G22 (I-041a). |
+
+
+## SYS-REQ-041
+
+Verdict: **stays `specified`**. No Knowledge base is built from the ecosystem wiki or the site. Issue: [#64](https://github.com/svelderrainruiz/ecosystem/issues/64).
+
+| Condition | Evidence |
+|-----------|----------|
+| The persona has the Knowledge base attached. | **Not shown**: no first persona (SYS-REQ-027). |
+| Each file of the Knowledge base traces to a page of the ecosystem wiki or the published site, with 0 other files. | **Not shown.** The workstation's Open WebUI has four Knowledge bases, `alw-judge-docs` (6 files), `wei06-docs` (4), `wei05-docs` (4) and `wei04-docs` (9) (I-041a). Their files are member documents, uploaded on 2026-11-30 for the coder and judge personas, not pages of the ecosystem wiki or the site; I-041a records their counts and one hash per Knowledge base, not their names. The laptop has no Open WebUI, so no Knowledge base; its folder `~\owui-experiment` holds 31 files, counted and not listed (I-027b). |
+
+
+## SYS-REQ-042
+
+Verdict: **stays `specified`**. No `owui-doc-sync` job exists. Issue: [#64](https://github.com/svelderrainruiz/ecosystem/issues/64).
+
+| Condition | Evidence |
+|-----------|----------|
+| The Knowledge base matches the wiki head and the site as they were at most 60 minutes plus one sync run earlier. | **Not shown.** The workstation has no system or user unit file, no file under `/etc/systemd`, `/opt`, `/usr/local/bin`, `~/.config/systemd` or `~/.local/bin`, and no crontab line named `doc-sync` (four counts of `0`, and no loaded unit, I-027a); `owui-doc-sync` appears in this repository only in the SyRS and this page (`git grep -l`). The only Open WebUI timer is `owui-healthcheck.timer` (`OnUnitActiveSec=1h`), which asks each persona one question and changes no Knowledge base; the four Knowledge bases were last updated on 2026-11-30 (I-041a). |
 
 ---
 

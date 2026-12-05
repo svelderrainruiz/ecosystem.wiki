@@ -1,4 +1,4 @@
-# Ecosystem: system requirements verification evidence, batches 1 to 3 (part 15 of 19)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 15 of 23)
 
 ## SYS-REQ-050
 
@@ -39,128 +39,23 @@ The artefacts and their inputs. Line numbers are those of `422cfaa` in this repo
 `status.json` holds counts, revisions and export times, not customer data, and the screenshots show the Benchmark Actor's own charts; but the fit criterion counts inputs, not their content, so each is a non-public input. SYS-REQ-024 asks for sync PRs that run `npm run status`, so the site is designed to read the registry: the fix is to change one of the two rows, or to publish the registry's export, not only to change the site.
 
 
-## Inspection scripts
+## Batch 5 runs
 
-Each inspection below gives its row, where it ran, the exact command, the complete script and the exact output. On the workstation each ran on 2026-12-04 from the root of a fresh clone of https://github.com/svelderrainruiz/ecosystem.git at `9c772d6` (`~/work/syrs-inspect`), with the script in `../inspect/` (Python 3.14.4, PowerShell 7.6.1, git, `gh` signed in as the owner). On the laptop each ran on 2026-12-04 from the folder that holds its scripts (PowerShell 7.6.10, Python 3.14.4, Node v24.19.0, npm 11.17.0, git 2.54.0.windows.1), without credentials as described under "Batch 2 sources". Scratch files are made beside the clone or under the script's folder and removed afterwards. The registry inspection only reads; its session is forced read-only.
+Batch 5 is [ecosystem#38](https://github.com/svelderrainruiz/ecosystem/issues/38): the inventory of the first persona, SYS-REQ-026 to SYS-REQ-045, taken on 2026-12-05 on both machines against `main` at `7b7a088` (`7b7a0887bd60bfb0d39cf7dd1240417f8f3cedf1`). Every inspection only reads: `systemctl`, `journalctl`, `ss`, `ollama list` and `ollama show`, `curl` GETs, file listings and hashes, and GETs of the workstation's Open WebUI API. No service, model, Knowledge base or configuration was changed on either machine. From the laptop only names, counts, versions, ports and hashes are recorded: the home folder is shortened to `~`, the user and host names are replaced with `<redacted>`, and file names that could name a customer are counted, not listed. The scripts and their complete outputs are under "Inspection scripts" (I-026a, I-027a, I-027b, I-041a and I-043a).
 
+| Where | Command | Result lines |
+|-------|---------|--------------|
+| The workstation (Linux, CPython 3.14.4), 2026-12-05T01:46:00Z | `bash i-027a.sh` (I-027a) | exit 0; `open-webui.service loaded active running`, `owui-healthcheck.timer loaded active waiting`, no unit, unit file, file or crontab line named `*doc-sync*` (`0` four times, and no loaded unit), 14 models on the Ollama instance that Open WebUI uses, `nptdms importable: False` |
+| The workstation, the Open WebUI API at `http://10.211.0.1:8080` (it does not listen on `127.0.0.1`), GETs only, with the token that the hourly healthcheck already reads, never printed | `python3 - < i-041a.py` (I-041a) | exit 0; `version 0.13.4`, `workspace models: 4`, `knowledge bases: 4`, each Knowledge base `updated 2026-11-30` |
+| The workstation, 2026-12-05T01:57:54Z | `bash i-043a.sh` (I-043a) | exit 0; the healthcheck's sha256 `66d7fda3765303affc44216426eb5108e0794ae5ef9dd63ad3b7216fadbbb941`, `29:        "files": [{"type": "collection", "id": persona["kb"]}],` |
+| The laptop (Windows 11, PowerShell 7.6.10, CPython 3.14.4), 2026-12-05T01:53:19Z | `pwsh -File i-027b.ps1` (I-027b) | `127.0.0.1:11434 ollama`, 11 models, `open-webui on PATH: False`, `open_webui importable: False`, `8151 MiB`, `EcosystemRunner uninstall key: False`, `northstar*.tdms: 32 files, largest 5833 bytes, outside a wei05-* or lba-* run folder: 0`, `billing={"state":"over"}` |
+| The laptop, `gh` signed in as the owner | the nine `gh` commands of I-026a | `OPEN created 2026-12-01T12:13:55Z updated 2026-12-01T12:13:55Z comments 0` (ecosystem-control#482), ecosystem-control#341 `OPEN`, `0` versioned releases, G22 `merged 2026-12-01T12:13:11Z`, both persona records `names a capability of SYS-REQ-033 to 039: false` |
+| The laptop, a checkout of `7b7a088` (`7b7a0887bd60bfb0d39cf7dd1240417f8f3cedf1`) | `git grep -c -i -e nptdms -e numpy -- installer/pins.json` | no output, exit 1: `installer/pins.json` pins neither |
+| The laptop, the same checkout | `git grep -n -e messages -e files -e chat/completions -- verify/owui_client.py` | `verify/owui_client.py:64:    payload = json.dumps({"model": model, "messages": messages}).encode("utf-8")`; no `files` line |
+| History: the workstation, the LBA clone `~/lba-200` at `bd919051f724be4de15459a8df29fa80d7abc630` | part of I-027a | the `wei05-golden` fixture: 8 files, 4 PNG frames, `golden.json`, a README and one split (`images-00001.tdms` and its index) |
+| History: the workstation, the projectbuddy clone at `0611fc21440acf7d3242743eb0502dba6b26cf42` | part of I-027a | `tools/north-star-a4/pilot-labels.json` labels claims of `TEST-109`, `TEST-111`, `TEST-118` and `TEST-119` with the keys `claim`, `kind`, `label` and `reason`, not frames |
 
-### I-046: the loop rejects an empty quote and insufficient or unparseable replies
-
-Row: [SYS-REQ-046](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-046). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-046.py
-```
-
-`i-046.py`:
-
-```python
-"""SYS-REQ-046: the loop rejects an empty quote, `insufficient` and an unparseable verifier reply.
-
-The writer (`write_claims`) gives the same claim in both rounds. The empty quote goes through the real
-`check_quote`, which answers before any network access. For the other two cases `check_quote` is patched to
-find the quote, and the model (`chat_completion`) gives the reply; `verify_claim` parses it unpatched.
-"""
-from unittest import mock
-
-import verify.loop as loop
-
-CLAIM = {"claim": "The sky is blue.", "url": "https://example.invalid/sky", "quote": "the sky is blue"}
-real_check_quote = loop.check_quote
-
-
-def found(url, quote):
-    return {"result": "supported", "paragraph": "On a clear day the sky is blue."}
-
-
-def run(case, claim, check_quote, model_reply):
-    with mock.patch.object(loop, "write_claims", return_value=[claim]), \
-         mock.patch.object(loop, "check_quote", side_effect=check_quote), \
-         mock.patch.object(loop, "chat_completion", return_value=model_reply):
-        result = loop.run_verification_loop("brief")
-    print(f"{case} accepted: {len(result['accepted'])} rejected: {[r['reason'] for r in result['rejected']]}")
-
-
-run("empty_quote", {**CLAIM, "quote": "   "}, real_check_quote, "supports")
-run("insufficient", CLAIM, found, "insufficient")
-run("unparseable", CLAIM, found, "I cannot tell from this paragraph.")
-```
-
-Output:
-
-```
-empty_quote accepted: 0 rejected: ['empty_quote']
-insufficient accepted: 0 rejected: ['verifier_insufficient']
-unparseable accepted: 0 rejected: ['verifier_insufficient']
-```
-
-
-### I-051: folders that may not be mapped
-
-Row: [SYS-REQ-051](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-051). Ran on the workstation; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-051.py
-```
-
-`i-051.py`:
-
-```python
-"""SYS-REQ-051: `persona.mappable` refuses a drive root, a profile-level folder and a folder that holds the data."""
-from concentrator import persona
-
-ENV = {"USERPROFILE": "/x/home", "LOCALAPPDATA": "/x/home/local", "ProgramFiles": "/x/pf", "ProgramFiles(x86)": "/x/pf86",
-       "SystemRoot": "/x/win", "TEMP": "/x/tmp", "TMP": "/x/tmp"}
-DATA = "/x/home/local/Ecosystem"
-FOLDERS = ("/", "/x/home", "/x", "/x/pf", "/x/pf86", "/x/win", "/x/tmp", "/x/home/local", "/x/home/local/Ecosystem",
-           "/x/pf/Microsoft VS Code", "/x/home/local/Programs/Microsoft VS Code", "/x/nodejs")
-
-for folder in FOLDERS:
-    print(persona.mappable(folder, DATA, ENV), folder)
-```
-
-Output:
-
-```
-False /
-False /x/home
-False /x
-False /x/pf
-False /x/pf86
-False /x/win
-False /x/tmp
-False /x/home/local
-False /x/home/local/Ecosystem
-True /x/pf/Microsoft VS Code
-True /x/home/local/Programs/Microsoft VS Code
-True /x/nodejs
-```
-
-
-### I-053: an unknown reason is one line
-
-Row: [SYS-REQ-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-053). Ran on the workstation at `9c772d6`, and again at `aa95153` with the same output; exit code 0.
-
-```
-$ PYTHONPATH=. python3 -B ../inspect/i-053.py
-```
-
-`i-053.py`:
-
-```python
-"""SYS-REQ-053: an `unknown` reason is one line."""
-import json
-
-from concentrator import collectors
-
-print(json.dumps(collectors.unknown("line one\nline two\r\n  line three")))
-```
-
-Output:
-
-```
-{"state": "unknown", "reason": "line one line two line three"}
-```
+The batch finds no first persona on either machine, so its rows stay `specified`. The workstation's Open WebUI holds four other personas (`wei04-coder`, `wei05-coder`, `wei06-coder` and `alw-judge-helper`), each on a text model with its own documentation Knowledge base, created on 2026-11-30 and never refreshed. The laptop runs Ollama with both bake-off candidates but no Open WebUI of its own; the concentrator's laptop Open WebUI entry points to a third-party HTTPS host. Each gap is listed in the row's section with the issue to be filed for it.
 
 ---
 
