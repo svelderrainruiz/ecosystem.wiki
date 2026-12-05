@@ -1,4 +1,4 @@
-# Ecosystem: system requirements specification (part 3 of 7)
+# Ecosystem: system requirements specification (part 3 of 8)
 
 ## 6. Local personas
 

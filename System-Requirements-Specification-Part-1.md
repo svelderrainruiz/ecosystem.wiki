@@ -1,11 +1,11 @@
-# Ecosystem: system requirements specification (part 1 of 7)
+# Ecosystem: system requirements specification (part 1 of 8)
 
 ## Document Control
 
 - System of interest: the ecosystem as a whole: its members, its hosts and CI, the versioned releases of this repository, the stakeholder site (`ecosystem-site`), the local AI personas and the zero-overage goal (ecosystem-control#480, decision D6).
 - Version: draft 1, written against `main` at `ec15fad` (2026-12-01).
 - Owner: the operator.
-- Status: Draft. Of the 66 rows, 22 are `Verified`, 3 are `Partial` and 41 are `specified`, after batches 1 to 3 and 5 of ecosystem#33 and the re-checks of SYS-REQ-002, 051, 053, 056, 057, 058 and 060; the evidence is in [[System-Requirements-Verification-Evidence]]. The [[RTM]] holds the installer requirements, whose status is still `specified`.
+- Status: Draft. Of the 74 rows, 22 are `Verified`, 3 are `Partial` and 49 are `specified`, after batches 1 to 3 and 5 of ecosystem#33 and the re-checks of SYS-REQ-002, 051, 053, 056, 057, 058 and 060; the evidence is in [[System-Requirements-Verification-Evidence]]. The [[RTM]] holds the installer requirements, whose status is still `specified`.
 - Standard: `rsr/ecosystem-wiki-standard@8`, `system` scope: directory `system-requirements`, ID prefix `SYS-REQ`, sections Requirement, Rationale, Fit Criterion, Verification, Source, Priority, TestID, TestArtifact, CodeRef, Status. RSR `v0.15.0` holds it, the tag that `.repo-standards-review.json` pins.
 - Location: this file sits beside the SRS ([[Software-Requirements-Specification]]) because the wiki generator (`wiki_generate.py`) reads every page from one `docs` folder and has no source path per scope.
 - Publication: until the RSR consumer kit generates the `system` scope (repo-standards-review#1), the wiki publishes this file as a document page, not as one page per requirement.
@@ -29,11 +29,12 @@
   - the stakeholder site's sync from this repository;
   - the ecosystem's concentrator (`concentrator/`), which gathers the members', hosts' and billing status on the operator's laptop, and its per-user installer, whose partner choice installs only the pinned LabVIEW Benchmark Actor into a partner's VS Code;
   - the partner intake of this repository: `PARTNERS.md`, the partners' folders under `partners/` and the `partner files` check of pull requests;
-  - the local personas, the Open WebUI Knowledge bases they read, and the paid-call record per operator challenge.
+  - the local personas, the Open WebUI Knowledge bases they read, and the paid-call record per operator challenge;
+  - the adoption of DIAdem across the ecosystem (section 12): the requirements snapshot that this repository's releases and the concentrator build, the API confidence levels, and what LBA and DRS do for a DIAdem license holder.
 - Out of scope:
   - each member's own software requirements, which its own SRS and wiki hold (this repository's are the SRS ([[Software-Requirements-Specification]]));
   - the north-star TDMS format itself, which wei05 specifies;
-  - customer projects, and every other use of the operator's laptop: the laptop is in scope only as an ecosystem host (SYS-REQ-005, SYS-REQ-006), as a machine that runs the installer and the first persona (SYS-REQ-026 to SYS-REQ-032), as the host of the ecosystem's concentrator (SYS-REQ-051 to SYS-REQ-063 and SYS-REQ-066), and for the data boundary (SYS-REQ-050);
+  - customer projects, and every other use of the operator's laptop: the laptop is in scope only as an ecosystem host (SYS-REQ-005, SYS-REQ-006), as a machine that runs the installer and the first persona (SYS-REQ-026 to SYS-REQ-032), as the host of the ecosystem's concentrator (SYS-REQ-051 to SYS-REQ-063, SYS-REQ-066 and SYS-REQ-070), and for the data boundary (SYS-REQ-050);
   - the choice of billing plan and persona prompts.
 
 
@@ -66,6 +67,7 @@ The site's member list (`src/data/members.json` in ecosystem-site, last changed 
 - Priority: M = must, S = should.
 - Verification: T = test, I = inspection, D = demonstration, A = analysis, followed by how.
 - Source: a decision recorded on ecosystem-control#480: D1 to D6 (comment 7309635743), D9 to D16 (comment 7310838167), the commander's answers C1 to C5 (comment 7312215164), or D17 (comment 7312357500); the operator's follow-up of 2026-12-01 13:02 to that issue ("follow-up"); the operator's standing grant G22 (ecosystem-ops#49); or a named document. wei05 is a private repository: its documents are cited by name only.
+- Source, section 12 only: the operator's standing grant G25 (ecosystem-ops#56), or an item on ecosystem discussion #25.
 - Ecosystem host: the operator's laptop or the workstation, the operator's machines of D12. A partner's PC is not an ecosystem host (C3).
 - Test set: the fixed set of north-star test frames of the bake-off (SYS-REQ-029). The fit criteria of SYS-REQ-035 to SYS-REQ-039 take each frame, hit and frame pair of it to be labelled with the expected answer.
 - Trace cells: CodeRef names only `INST-REQ` rows of the SRS ([[Software-Requirements-Specification]]), TestID only `INST-TC` cases of the test plan ([[Test-Plan]]), and TestArtifact only test files of this repository. An empty cell means that no software requirement, test case or test file exists for the row yet.

@@ -1,4 +1,4 @@
-# Ecosystem: system requirements specification (part 2 of 7)
+# Ecosystem: system requirements specification (part 2 of 8)
 
 ## 4. Versioned releases of the Windows toolchain
 
