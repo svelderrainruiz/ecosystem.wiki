@@ -238,6 +238,8 @@ OK
 exit 0
 ```
 
+This ran before ecosystem#89. A later release's `SHA256SUMS` also lists `ecosystem-requirements.json` after the installer's line; the same script then downloads only the two kit files, and `verify` ignores that one line because the folder does not hold the snapshot.
+
 
 ### I-058: the persona prompt
 
