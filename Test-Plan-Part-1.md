@@ -1,4 +1,4 @@
-# Installer framework: test plan (part 1 of 2)
+# Installer framework: test plan (part 1 of 3)
 
 Private until the operator publishes it. Test plan and cases in the manner of ISO/IEC/IEEE 29119-2 and 29119-3 (test process and test documentation), as listed in the repo-standards-review standards map; no clause number is cited. Requirements: [[Software-Requirements-Specification]]. Mapping: [[RTM]].
 
@@ -34,6 +34,9 @@ Windows 10, Windows Home and the other refused editions (Windows 11 Education, W
 - L1 and L2 start from a clean state: no previous installer folder, service or state file. L2 restores the snapshot.
 - The test builds the installer from the commit under test with the pinned NSIS 3.10 zip. No secret appears in any test input; fake tokens are random strings made by the test.
 - Network is blocked at L2 where a case says "offline".
+
+
+## 4. Test cases
 
 ---
 

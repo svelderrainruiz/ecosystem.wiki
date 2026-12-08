@@ -1,5 +1,32 @@
 # Installer framework: software requirements specification (part 2 of 2)
 
+## 4. Elevation, footprint and runner modes
+
+| Id | Requirement | Decision | Prio | Method | Test |
+|----|-------------|----------|------|--------|------|
+| [[INST-REQ-027]] | The check, the fingerprint comparison, the build, the choices and the secrets entry shall run without administrator rights. | D-R5-4 | M | T | [[INST-TC-023]] |
+| [[INST-REQ-028]] | The installer shall show, before the administrator prompt, a screen that lists exactly what will change (the service, the folder, the uninstall entry, the rights). | D-R5-4, D-R6-4 | M | D | [[INST-TC-024]] |
+| [[INST-REQ-029]] | The installer shall never raise its rights without that screen. | D-R5-4, D-R3-6 | M | T | [[INST-TC-024]] |
+| [[INST-REQ-030]] | The installer shall change one folder under the machine's program-data location, one Windows service running under a dedicated virtual service account, and one Windows uninstall entry, and nothing else. | D-R3-4, D-R6-4, D-R6-13 | M | T | [[INST-TC-025]] |
+| [[INST-REQ-031]] | The installer shall read only the paths listed in an enumerated allow-list file kept in the source (INFERRED mechanism; the intent is D-R4-7 and D-R3-4). | D-R4-7, D-R3-4 | M | A | [[INST-TC-026]] |
+| [[INST-REQ-032]] | On a PC without administrator rights the installer shall offer only the per-user "Local only (no forge)" mode. | D-R5-9 | M | T | [[INST-TC-027]] |
+| [[INST-REQ-033]] | The first installer delivered shall be the harmless check ("will it work on this PC?"), which needs no administrator rights, handles no secrets and changes nothing. | D-R2-1, D-R1-1 | M | T | [[INST-TC-028]] |
+| [[INST-REQ-034]] | The second delivery shall be the GitHub runner mode, registered at the user's own repository with a registration token the user types, and refused on a PC that already has a GitLab runner. | D-R3-3, D-R1-1, D-R6-12 | M | T | [[INST-TC-029]] |
+| [[INST-REQ-035]] | The "Local only (no forge)" mode shall run the check, build, SBOM and tests by command, with no runner service and no forge contact (the activity list is INFERRED from reviewer r5). | D-R5-4, D-R3-3 | M | T | [[INST-TC-030]] |
+| [[INST-REQ-036]] | The GitLab runner mode shall be delivered after the local-only mode, with its elevation, service account, token storage and unregister behaviour given by rows [[INST-REQ-091]] to 096, and refused on a PC that already has a GitHub runner. | D-R3-3, D-R6-12 | S | I | [[INST-TC-031]] |
+| [[INST-REQ-066]] | The installer shall register runners only at a forge address the user types. | D-R2-2 | M | T | [[INST-TC-029]] |
+| [[INST-REQ-078]] | Silent mode shall fail with its own exit code when the installer is not already elevated (INFERRED). | INFERRED | M | T | [[INST-TC-024]] |
+| [[INST-REQ-079]] | On a PC without administrator rights the installer shall state that the runner needs administrator rights. | D-R5-9 | M | T | [[INST-TC-027]] |
+| [[INST-REQ-080]] | The installer shall never contact a forge owned by us (INFERRED from D-R2-2). | INFERRED | M | T | [[INST-TC-029]] |
+| [[INST-REQ-091]] | The installer shall run the GitLab runner install step only in the elevated phase (reviewer r5: elevated prompt, OBSERVED). | INFERRED | M | T | [[INST-TC-031]] |
+| [[INST-REQ-092]] | The installer shall install the GitLab runner service under the dedicated virtual service account. | D-R6-13 | M | T | [[INST-TC-031]] |
+| [[INST-REQ-093]] | The installer shall report a missing service log-on right as a typed error (reviewer r5: "logon failure", OBSERVED). | INFERRED | M | T | [[INST-TC-031]] |
+| [[INST-REQ-094]] | The installer shall keep the GitLab authentication token only in the runner's local configuration file under the install folder (reviewer r2, OBSERVED: saved in `config.toml`). | INFERRED | M | T | [[INST-TC-031]] |
+| [[INST-REQ-095]] | At uninstall the installer shall run the runner's unregister command only when the forge is reachable (reviewer r5, OBSERVED). | INFERRED | M | T | [[INST-TC-054]] |
+| [[INST-REQ-096]] | At uninstall the installer shall list the GitLab runner for deletion at the forge when unregistering is not possible. | D-R5-1, D-R5-5 | M | T | [[INST-TC-054]] |
+| [[INST-REQ-108]] | The Ecosystem Runner installer shall install the release's CPython 3.14.4 embeddable ZIP, only after its sha256 equals the pin of [[INST-REQ-105]], into its install folder as the interpreter of the ecosystem tools. | SYS-REQ-049 | M | T | [[INST-TC-064]] |
+
+
 ## 5. Update, rollback, repair, uninstall
 
 | Id | Requirement | Decision | Prio | Method | Test |
@@ -60,8 +87,9 @@
 | [[INST-REQ-100]] | The installer shall never ship or mirror the NI docker image. | D-R6-5, D-R3-1 | M | I | [[INST-TC-056]] |
 | [[INST-REQ-097]] | The operator's own-PC test shall be completed before the first partner joins (INFERRED). | INFERRED | S | I | [[INST-TC-051]] |
 | [[INST-REQ-101]] | The source repository's rules shall accept changes by pull request only, never run a pull request from a fork on any self-hosted runner, and name the operator as the only code owner. | D-R6-9 | M | I | [[INST-TC-057]] |
+| [[INST-REQ-107]] | The pull request that prepares a versioned release shall run a licence check that names each component the release redistributes (at least NSIS, CPython, npTDMS and NumPy) with its licence, and fails when a redistributed component has no entry or a notice its licence requires is missing from the release. | SYS-REQ-017 | M | T | [[INST-TC-063]] |
 
-Requirement count: 104.
+Requirement count: 108.
 
 ---
 

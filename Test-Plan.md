@@ -1,6 +1,6 @@
 # Installer framework: test plan
 
-This page is split into 2 parts to stay within the wiki page budget of 16384 bytes.
+This page is split into 3 parts to stay within the wiki page budget of 16384 bytes.
 
 ---
 
@@ -10,4 +10,5 @@ Generated from [docs/installer-spec/test-plan.md](https://github.com/svelderrain
 <!-- sections -->
 - [[Test-Plan-Part-1]]
 - [[Test-Plan-Part-2]]
+- [[Test-Plan-Part-3]]
 <!-- /sections -->
