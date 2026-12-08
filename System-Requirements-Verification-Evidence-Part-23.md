@@ -1,5 +1,34 @@
 # Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 23 of 23)
 
+### I-043a: the healthcheck passes the Knowledge base field
+
+Rows: [SYS-REQ-043](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-043). Ran on the workstation on 2026-12-05, as I-027a; exit code 0.
+
+```
+$ bash ~/.cache/i-043a.sh
+```
+
+`i-043a.sh`:
+
+```bash
+r() { echo "\$ $*"; eval "$*" 2>&1 | sed -E "s#$HOME#~#g; s#/run/media/[^/]+/#/run/media/<redacted>/#g"; }
+date -u +%FT%TZ
+r 'sha256sum /opt/owui-maintenance/owui-healthcheck.py'
+r 'grep -n "\"files\"\|/api/chat/completions" /opt/owui-maintenance/owui-healthcheck.py'
+```
+
+Output:
+
+```
+2026-12-05T01:57:54Z
+$ sha256sum /opt/owui-maintenance/owui-healthcheck.py
+66d7fda3765303affc44216426eb5108e0794ae5ef9dd63ad3b7216fadbbb941  /opt/owui-maintenance/owui-healthcheck.py
+$ grep -n "\"files\"\|/api/chat/completions" /opt/owui-maintenance/owui-healthcheck.py
+29:        "files": [{"type": "collection", "id": persona["kb"]}],
+33:        f"{BASE_URL}/api/chat/completions", data=body, method="POST",
+```
+
+
 ### I-027b: the laptop inventory
 
 Rows: [SYS-REQ-026](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-026), [SYS-REQ-027](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-027), [SYS-REQ-028](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-028), [SYS-REQ-029](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-029), [SYS-REQ-030](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-030), [SYS-REQ-031](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-031), [SYS-REQ-041](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-041), [SYS-REQ-045](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-045). Ran on the laptop on 2026-12-05 (PowerShell 7.6.10); exit code 0. `Probe` prints each command after `PS> `, then its output with the home folder shortened to `~` and the user and host names replaced with `<redacted>`. File names that match the bake-off, test-set and label patterns, other than `northstar*.tdms`, are counted and not listed, because the laptop holds customer documents; so are the files of `~\owui-experiment` and of the concentrator's canonical folder. The billing section is shown as its level only.

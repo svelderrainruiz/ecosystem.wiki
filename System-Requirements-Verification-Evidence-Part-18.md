@@ -1,5 +1,188 @@
 # Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 18 of 23)
 
+## Inspection scripts
+
+Each inspection below gives its row, where it ran, the exact command, the complete script and the exact output. On the workstation each ran on 2026-12-04 from the root of a fresh clone of https://github.com/svelderrainruiz/ecosystem.git at `9c772d6` (`~/work/syrs-inspect`), with the script in `../inspect/` (Python 3.14.4, PowerShell 7.6.1, git, `gh` signed in as the owner). On the laptop each ran on 2026-12-04 from the folder that holds its scripts (PowerShell 7.6.10, Python 3.14.4, Node v24.19.0, npm 11.17.0, git 2.54.0.windows.1), without credentials as described under "Batch 2 sources". Scratch files are made beside the clone or under the script's folder and removed afterwards. The registry inspection only reads; its session is forced read-only.
+
+
+### I-046: the loop rejects an empty quote and insufficient or unparseable replies
+
+Row: [SYS-REQ-046](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-046). Ran on the workstation; exit code 0.
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-046.py
+```
+
+`i-046.py`:
+
+```python
+"""SYS-REQ-046: the loop rejects an empty quote, `insufficient` and an unparseable verifier reply.
+
+The writer (`write_claims`) gives the same claim in both rounds. The empty quote goes through the real
+`check_quote`, which answers before any network access. For the other two cases `check_quote` is patched to
+find the quote, and the model (`chat_completion`) gives the reply; `verify_claim` parses it unpatched.
+"""
+from unittest import mock
+
+import verify.loop as loop
+
+CLAIM = {"claim": "The sky is blue.", "url": "https://example.invalid/sky", "quote": "the sky is blue"}
+real_check_quote = loop.check_quote
+
+
+def found(url, quote):
+    return {"result": "supported", "paragraph": "On a clear day the sky is blue."}
+
+
+def run(case, claim, check_quote, model_reply):
+    with mock.patch.object(loop, "write_claims", return_value=[claim]), \
+         mock.patch.object(loop, "check_quote", side_effect=check_quote), \
+         mock.patch.object(loop, "chat_completion", return_value=model_reply):
+        result = loop.run_verification_loop("brief")
+    print(f"{case} accepted: {len(result['accepted'])} rejected: {[r['reason'] for r in result['rejected']]}")
+
+
+run("empty_quote", {**CLAIM, "quote": "   "}, real_check_quote, "supports")
+run("insufficient", CLAIM, found, "insufficient")
+run("unparseable", CLAIM, found, "I cannot tell from this paragraph.")
+```
+
+Output:
+
+```
+empty_quote accepted: 0 rejected: ['empty_quote']
+insufficient accepted: 0 rejected: ['verifier_insufficient']
+unparseable accepted: 0 rejected: ['verifier_insufficient']
+```
+
+
+### I-051: folders that may not be mapped
+
+Row: [SYS-REQ-051](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-051). Ran on the workstation; exit code 0.
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-051.py
+```
+
+`i-051.py`:
+
+```python
+"""SYS-REQ-051: `persona.mappable` refuses a drive root, a profile-level folder and a folder that holds the data."""
+from concentrator import persona
+
+ENV = {"USERPROFILE": "/x/home", "LOCALAPPDATA": "/x/home/local", "ProgramFiles": "/x/pf", "ProgramFiles(x86)": "/x/pf86",
+       "SystemRoot": "/x/win", "TEMP": "/x/tmp", "TMP": "/x/tmp"}
+DATA = "/x/home/local/Ecosystem"
+FOLDERS = ("/", "/x/home", "/x", "/x/pf", "/x/pf86", "/x/win", "/x/tmp", "/x/home/local", "/x/home/local/Ecosystem",
+           "/x/pf/Microsoft VS Code", "/x/home/local/Programs/Microsoft VS Code", "/x/nodejs")
+
+for folder in FOLDERS:
+    print(persona.mappable(folder, DATA, ENV), folder)
+```
+
+Output:
+
+```
+False /
+False /x/home
+False /x
+False /x/pf
+False /x/pf86
+False /x/win
+False /x/tmp
+False /x/home/local
+False /x/home/local/Ecosystem
+True /x/pf/Microsoft VS Code
+True /x/home/local/Programs/Microsoft VS Code
+True /x/nodejs
+```
+
+
+### I-053: an unknown reason is one line
+
+Row: [SYS-REQ-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-053). Ran on the workstation at `9c772d6`, and again at `aa95153` with the same output; exit code 0.
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-053.py
+```
+
+`i-053.py`:
+
+```python
+"""SYS-REQ-053: an `unknown` reason is one line."""
+import json
+
+from concentrator import collectors
+
+print(json.dumps(collectors.unknown("line one\nline two\r\n  line three")))
+```
+
+Output:
+
+```
+{"state": "unknown", "reason": "line one line two line three"}
+```
+
+
+### I-053b: each value of the workstation section has its own state
+
+Row: [SYS-REQ-053](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-053). Ran on the workstation at `aa95153`; exit code 0. The first answer is the one quoted in [ecosystem#49](https://github.com/svelderrainruiz/ecosystem/issues/49).
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-053b.py
+```
+
+`i-053b.py`:
+
+```python
+"""SYS-REQ-053: each value of the workstation section has its own state, for the answer of ecosystem#49 and two others."""
+import json
+
+from concentrator import collectors
+
+ANSWERS = {
+    "issue 49": "@@owui\n@@pg\n@@ollama\n{\"version\":\"0.9\"}\n@@df\nFilesystem Size Used Avail Use% Mounted\n/dev/sda1 100G 50G 50G 50% /\n",
+    "inactive": "@@owui\ninactive\n@@pg\npostgresql.service loaded failed failed PostgreSQL RDBMS\n@@ollama\ncurl exit 7\n@@df\n",
+    "active": "@@owui\nactive\n@@pg\npostgresql.service loaded active exited PostgreSQL RDBMS\n@@ollama\n{\"version\":\"0.12.3\"}\n"
+              "@@df\nFilesystem Size Used Avail Use% Mounted\n/dev/nvme0n1p2 1.8T 700G 1.1T 40% /\n",
+}
+for name, out in ANSWERS.items():
+    print(name, json.dumps(collectors.parse_remote(out)))
+```
+
+Output:
+
+```
+issue 49 {"owui_unit": {"state": "unknown", "reason": "no answer from systemctl is-active"}, "postgres": {"state": "unknown", "reason": "no postgresql unit"}, "ollama": {"state": "ok", "version": "0.9"}, "disk_root": {"state": "ok", "size": "100G", "used": "50G", "avail": "50G", "use": "50%"}}
+inactive {"owui_unit": {"state": "unknown", "reason": "systemctl is-active printed inactive, not active", "status": "inactive"}, "postgres": [{"state": "unknown", "reason": "postgresql.service is failed, not active", "unit": "postgresql.service", "active": "failed"}], "ollama": {"state": "unknown", "reason": "Ollama at 127.0.0.1:11434 on the workstation did not answer (curl exit 7: nothing answers on that port)"}, "disk_root": {"state": "unknown", "reason": "df -h / printed no usable line"}}
+active {"owui_unit": {"state": "ok", "status": "active"}, "postgres": [{"state": "ok", "unit": "postgresql.service", "active": "active"}], "ollama": {"state": "ok", "version": "0.12.3"}, "disk_root": {"state": "ok", "size": "1.8T", "used": "700G", "avail": "1.1T", "use": "40%"}}
+```
+
+
+### I-056: the command run on the workstation
+
+Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the workstation at `9c772d6`, and again at `aa95153` with the same output; exit code 0.
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-056.py
+```
+
+`i-056.py`:
+
+```python
+"""SYS-REQ-056: the command the concentrator runs on the workstation."""
+from concentrator import collectors
+
+print(collectors.remote_script("open-webui.service", 11434))
+```
+
+Output:
+
+```
+echo @@owui; systemctl is-active open-webui.service; echo @@pg; systemctl list-units --type=service --all --no-legend --plain 'postgresql*'; echo @@ollama; curl -s --max-time 5 http://127.0.0.1:11434/api/version || echo curl exit $?; echo; echo @@df; df -h /
+```
+
+
 ### I-056b: the sensitive-string scan
 
 Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the laptop in the branch's checkout at `3806900`; exit code 0. `SCAN_WORDS` held nine words: the laptop's host name, a part of the workstation's host name, the operator's user names on both hosts, the workstation's four IPv4 addresses (its SSH address among them) and one organisation name.
@@ -95,165 +278,6 @@ example: a URL host outside .example: 0
 ```
 
 The thirty-two profile-or-home-path hits come from sixteen added lines, all on this page: the check's own pattern in the copy of this script, the earlier output of this scan, and the sentences that explain it. `git diff --unified=0 7413821..3806900 -- . ':!docs/installer-spec/syrs-evidence.md'` has no added line with either string. Without the exclusion, the e-mail check finds `postgresql@16-main.service` five times in the added test lines, a systemd unit name.
-
-
-### I-056c: the html copy refused on a real network drive, a UNC path and OneDrive
-
-Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the laptop (Windows, Python 3.14.4) at `3806900`, from the branch's checkout; exit code 0; its output is the same as at `9d753eb`, `ef41e0c`, `95ea148`, `b445b6b`, `fc7d32b`, `2ced973`, `bf7a831`, `65ecea8`, `065db2a`, `5aa0fcb`, `eafd40d` and `ab3fb40`. `Y:` was mapped before it and removed after it with `net use Y: /delete`. It runs `status --html` through `cli.main`, the command's own entry point, with a fresh configuration in a temporary folder on `C:`. The name of the laptop's share is replaced by `<share>` here, in the command and the output, and the script itself prints the temporary folder as `<temp>`, the OneDrive folder as `%OneDrive%` and the folder that `%OneDrive%` names for its last two paths as `<OneDrive-temp>`; nothing else was changed.
-
-```
-> net use Y: \\127.0.0.1\<share> /persistent:no
-> $env:SHARE='<share>'; $env:PYTHONPATH='.'; python -B ..\inspect\i-056c.py
-> net use Y: /delete
-```
-
-`i-056c.py`:
-
-```python
-r"""SYS-REQ-056: `status --html` through the real command, with Windows' real drive types and paths, on the laptop.
-
-Before it: `net use Y: \\127.0.0.1\%SHARE% /persistent:no` maps a share of the laptop itself as the network drive Y:.
-SHARE holds that share's name. The output shows it as <share>, the temporary folder (on C:) as <temp> and the OneDrive
-folder as %OneDrive%. Each refused path must exit 2 with nothing written; `\\?\C:\<temp>\y.html` must be written.
-Last, %OneDrive% points at a fresh folder <temp>\OneDrive-temp, shown as <OneDrive-temp>, and a `\\?\` and a `\??\` path
-into it must each exit 2 with nothing written."""
-import contextlib
-import io
-import json
-import os
-import pathlib
-import tempfile
-
-from concentrator import cli, config
-from tests.test_concentrator import sample_doc
-
-share = os.environ["SHARE"]
-onedrive = os.environ.get("OneDrive", "")
-for root in ("C:\\", "Y:\\"):
-    print(f"drive_type({root!r}) = {cli.drive_type(root)}")
-with tempfile.TemporaryDirectory() as made:
-    tmp = os.path.realpath(made)
-    assert tmp[:3].upper() == "C:\\", "the temporary folder must be on C:"
-    synced = os.path.join(tmp, "OneDrive-temp")
-    os.mkdir(synced)
-    hidden = {synced: "<OneDrive-temp>", tmp[3:]: "<temp>", made[3:]: "<temp>", share: "<share>"}
-    if onedrive:
-        hidden[onedrive] = "%OneDrive%"
-
-    def show(text):
-        for real, shown in hidden.items():
-            text = text.replace(real, shown)
-        return text
-
-    cfg = pathlib.Path(tmp) / "concentrator.json"
-    cfg.write_text(json.dumps({"serve_port": 8799}), encoding="utf-8")
-    os.environ[config.CONFIG_ENV] = str(cfg)
-    status, local = pathlib.Path(tmp) / "status", pathlib.Path(tmp) / "y.html"
-    refused = ["Y:\\status.html", f"\\\\127.0.0.1\\{share}\\status.html", os.path.join(onedrive, "status.html"),
-               f"\\??\\UNC\\localhost\\C$\\{tmp[3:]}\\y.html", f"\\??\\GLOBALROOT\\Device\\Mup\\localhost\\C$\\{tmp[3:]}\\y.html",
-               "\\\\?\\GLOBALROOT\\Device\\Mup\\server\\share\\s.html"]
-    def refuse(target):
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            rc = cli.main(["status", "--html", target], out=io.StringIO(), collect_all=lambda c: 1 / 0)
-        print(f"exit {rc}: {show(err.getvalue()).rstrip()}")
-
-    for target in refused:
-        refuse(target)
-        print(f"  <temp>\\y.html exists: {local.exists()}; status folder exists: {status.exists()}")
-    target = f"\\\\?\\{tmp}\\y.html"
-    err = io.StringIO()
-    with contextlib.redirect_stderr(err):
-        rc = cli.main(["status", "--html", target], out=io.StringIO(), collect_all=lambda c: sample_doc())
-    print(f"exit {rc}: --html {show(target)} {show(err.getvalue()).rstrip() or '(nothing on stderr)'}")
-    print(f"  <temp>\\y.html exists: {local.exists()}; status folder holds: {sorted(p.name for p in status.iterdir())}")
-    os.environ["OneDrive"] = synced
-    before = sorted((p.name, p.stat().st_mtime_ns) for p in status.iterdir())
-    for target in (f"\\\\?\\{synced}\\long.html", f"\\??\\{synced}\\nt.html"):
-        refuse(target)
-        print(f"  <OneDrive-temp> holds: {sorted(os.listdir(synced))}; status folder unchanged: "
-              f"{sorted((p.name, p.stat().st_mtime_ns) for p in status.iterdir()) == before}")
-```
-
-Output:
-
-```
-drive_type('C:\\') = 3
-drive_type('Y:\\') = 4
-exit 2: HtmlPathError: --html Y:\status.html is on Y:, a network drive, so the page would leave the laptop; nothing was written
-  <temp>\y.html exists: False; status folder exists: False
-exit 2: HtmlPathError: --html \\127.0.0.1\<share>\status.html is a UNC path (\\server\share), so the page would leave the laptop; nothing was written
-  <temp>\y.html exists: False; status folder exists: False
-exit 2: HtmlPathError: --html %OneDrive%\status.html is inside the OneDrive folder of %OneDrive%, which syncs it off the laptop; nothing was written
-  <temp>\y.html exists: False; status folder exists: False
-exit 2: HtmlPathError: --html \??\UNC\localhost\C$\<temp>\y.html is a UNC path (\\server\share), so the page would leave the laptop; nothing was written
-  <temp>\y.html exists: False; status folder exists: False
-exit 2: HtmlPathError: --html \??\GLOBALROOT\Device\Mup\localhost\C$\<temp>\y.html is a device path that names no drive letter, so it may reach a network share; nothing was written
-  <temp>\y.html exists: False; status folder exists: False
-exit 2: HtmlPathError: --html \\?\GLOBALROOT\Device\Mup\server\share\s.html is a device path that names no drive letter, so it may reach a network share; nothing was written
-  <temp>\y.html exists: False; status folder exists: False
-exit 0: --html \\?\C:\<temp>\y.html (nothing on stderr)
-  <temp>\y.html exists: True; status folder holds: ['status.html', 'status.json']
-exit 2: HtmlPathError: --html \\?\<OneDrive-temp>\long.html is inside the OneDrive folder of %OneDrive%, which syncs it off the laptop; nothing was written
-  <OneDrive-temp> holds: []; status folder unchanged: True
-exit 2: HtmlPathError: --html \??\<OneDrive-temp>\nt.html is inside the OneDrive folder of %OneDrive%, which syncs it off the laptop; nothing was written
-  <OneDrive-temp> holds: []; status folder unchanged: True
-```
-
-The two `\??\…\localhost\C$\<temp>\y.html` paths name the inspection's own temporary folder through the administrative share of `C:`, so a write through either would have created `<temp>\y.html`; it does not exist after either.
-
-
-### I-057: kit verify on the released kit
-
-Row: [SYS-REQ-057](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-057). Ran on the workstation; exit code 0.
-
-```
-$ bash ../inspect/i-057.sh
-```
-
-`i-057.sh`:
-
-```bash
-# SYS-REQ-057: `python -m concentrator.kit verify` on the released kit of concentrator-v0.3.0.
-set -u
-kit=../9c772d672bbe
-rm -rf "$kit"
-mkdir "$kit"
-gh release download concentrator-v0.3.0 --repo svelderrainruiz/ecosystem \
-  --pattern concentrator-installer.exe --pattern SHA256SUMS --dir "$kit"
-ls "$kit"
-cat "$kit/SHA256SUMS"
-PYTHONPATH=. python3 -B -m concentrator.kit verify "$kit"
-echo "exit $?"
-rm -rf "$kit"
-```
-
-Output:
-
-```
-SHA256SUMS
-concentrator-installer.exe
-2cfff1ebd32b4fdc3f022e7b275f5628e87ef708c05ee4bf74697da2ba7fed16  concentrator-installer.exe
-OK
-exit 0
-```
-
-This ran before ecosystem#89. A later release's `SHA256SUMS` also lists `ecosystem-requirements.json` after the installer's line; the same script then downloads only the two kit files, and `verify` ignores that one line because the folder does not hold the snapshot.
-
-
-### I-058: the persona prompt
-
-Row: [SYS-REQ-058](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-058). Ran on the workstation; exit code 0.
-
-```
-$ git show 9c772d6:concentrator/persona.py | sed -n 48p
-```
-
-Output:
-
-```
-PROMPT = "Show the benchmark series"
-```
 
 ---
 

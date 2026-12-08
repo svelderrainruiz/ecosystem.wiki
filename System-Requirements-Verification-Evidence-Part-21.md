@@ -1,5 +1,200 @@
 # Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 21 of 23)
 
+### I-009: the wiki has no system requirement page
+
+Row: [SYS-REQ-009](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-009). Ran on the workstation; exit code 0.
+
+```
+$ bash ../inspect/i-009.sh
+```
+
+`i-009.sh`:
+
+```bash
+# SYS-REQ-009: the ecosystem wiki at 56b9906 has no system-requirements/ page; the SyRS has 66 SYS-REQ rows.
+set -eu
+wiki=../i-009-wiki
+rm -rf "$wiki"
+git -c credential.helper= clone -q https://github.com/svelderrainruiz/ecosystem.wiki.git "$wiki"
+git -C "$wiki" checkout -q 56b9906da641afb40c10df5705c9042ce648706e
+git -C "$wiki" ls-tree -r --name-only HEAD | awk -F/ '{print (NF > 1 ? $1 "/" : "(top level)")}' | sort | uniq -c
+echo "system-requirements entries: $(git -C "$wiki" ls-tree -r --name-only HEAD -- system-requirements | wc -l)"
+echo "SYS-REQ rows in syrs.md@9c772d6: $(git show 9c772d6:docs/installer-spec/syrs.md | grep -c '^| SYS-REQ-[0-9]* |')"
+rm -rf "$wiki"
+```
+
+Output:
+
+```
+    102 software-requirements/
+     58 tests/
+     16 (top level)
+system-requirements entries: 0
+SYS-REQ rows in syrs.md@9c772d6: 66
+```
+
+
+### I-022: an anonymous sync and a build compared with the published site
+
+Row: [SYS-REQ-022](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-022). Ran on the laptop; exit code exit 0.
+
+```
+$ pwsh -NoProfile -File .\i-022.ps1
+```
+
+`i-022.ps1`:
+
+```powershell
+# SYS-REQ-022: an anonymous sync and a build without credentials at ecosystem-site de1f62d, compared with the published site.
+# Runs on the laptop (Windows) from the folder that holds i-022-compare.py and i-022-pdf.mjs.
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot
+$site = Join-Path $here 'i-022-site'
+Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN -ErrorAction SilentlyContinue
+$env:GIT_CONFIG_GLOBAL = 'NUL'; $env:GIT_CONFIG_NOSYSTEM = '1'; $env:GCM_INTERACTIVE = 'never'
+if (Test-Path $site) { Remove-Item -Recurse -Force $site }
+git -c core.autocrlf=false -c credential.helper= clone -q https://github.com/svelderrainruiz/ecosystem-site.git $site
+Push-Location $site
+try {
+    git -c core.autocrlf=false checkout -q de1f62d411d7abba89dbbe10c5780267c2fdbbc0
+    npm ci --ignore-scripts --no-audit --no-fund --loglevel=error | Out-Null
+    Write-Output '$ npm run sync     (no credentials)'
+    npm run --silent sync
+    Write-Output "EXIT $LASTEXITCODE"
+    git checkout -q -- .
+    git clean -qfd
+    Write-Output '$ npm run build    (no credentials, de1f62d)'
+    npm run --silent build 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'render-briefing-pdf|check-site' }
+    Write-Output "EXIT $LASTEXITCODE"
+    Write-Output '> compare dist/ with the published site (SHA-256 per file)'
+    python -B (Join-Path $here 'i-022-compare.py')
+    Copy-Item (Join-Path $here 'i-022-pdf.mjs') .
+    node i-022-pdf.mjs
+} finally {
+    Pop-Location
+}
+Remove-Item -Recurse -Force $site
+```
+
+`i-022-compare.py`:
+
+```python
+"""SYS-REQ-022: each file of a local `dist/` against the published site, by SHA-256. Run in the ecosystem-site checkout after
+`npm run build`."""
+import hashlib
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SITE = "https://svelderrainruiz.github.io/ecosystem-site/"
+dist = Path("dist")
+
+
+def published(rel):
+    try:
+        with urllib.request.urlopen(SITE + rel) as response:
+            return response.read()
+    except urllib.error.HTTPError as e:
+        return f"HTTP {e.code}".encode()
+
+
+files = sorted(p.relative_to(dist).as_posix() for p in dist.rglob("*") if p.is_file())
+outside = [f for f in files if not f.startswith("pagefind/")]
+inside = [f for f in files if f.startswith("pagefind/")]
+same = lambda rel: hashlib.sha256((dist / rel).read_bytes()).digest() == hashlib.sha256(published(rel)).digest()
+differ = [f for f in outside if not same(f)]
+print(f"files compared (excluding pagefind/): {len(outside)}; identical: {len(outside) - len(differ)}")
+for f in differ:
+    print(f"/{f}")
+print(f"HTML pages: {sum(f.endswith('.html') for f in outside)}, of them identical: "
+      f"{sum(f.endswith('.html') and f not in differ for f in outside)}")
+print(f"pagefind files: {len(inside)} identical: {sum(map(same, inside))}")
+Path("briefing-published.pdf").write_bytes(published("briefing/briefing.pdf"))
+```
+
+`i-022-pdf.mjs`:
+
+```javascript
+// SYS-REQ-022: the local and the published briefing.pdf, by producer, page count and whole-document character multiset.
+import { readFileSync } from 'node:fs';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+
+async function read(path) {
+  const pdf = await getDocument({ data: new Uint8Array(readFileSync(path)), verbosity: 0 }).promise;
+  const { info } = await pdf.getMetadata();
+  let text = '';
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n);
+    text += (await page.getTextContent()).items.map((item) => item.str).join('');
+  }
+  const chars = [...text.replace(/\s/g, '')].sort().join('');
+  return { producer: info.Producer, created: info.CreationDate, pages: pdf.numPages, chars };
+}
+
+const local = await read('dist/briefing/briefing.pdf');
+const site = await read('briefing-published.pdf');
+for (const [name, d] of [['local', local], ['published', site]]) {
+  console.log(`${name}: producer ${d.producer}, ${d.pages} pages, CreationDate ${d.created}, ${d.chars.length} characters`);
+}
+console.log(`briefing.pdf: whole-document character multiset identical: ${local.chars === site.chars} ${local.chars.length} ${site.chars.length}`);
+```
+
+Output:
+
+```
+$ npm run sync     (no credentials)
+results/north-star-business-case.md <- projectbuddy/North-Star-Business-Case.md@bb6a661
+members/rsr-summary.md <- projectbuddy/RSR-Summary.md@bb6a661
+members/mprr-summary.md <- projectbuddy/mprr-Summary.md@bb6a661
+members/labview-benchmark-actor.md <- lba/Home.md@dbbf043
+members/vi-history-suite.md <- vihs/Home.md@2b237e0
+members/lbabus.md <- lbabus/Home.md@bc555c3
+members/repo-standards-review-consumer-kit.md <- kit/Home.md@a7df0a0
+members/ecosystem.md <- ecosystem/Home.md@4a3a45d
+EXIT 0
+$ npm run build    (no credentials, de1f62d)
+render-briefing-pdf: wrote dist\briefing\briefing.pdf
+check-site: 15 pages, links and anchors resolve, no leaks found
+EXIT 0
+> compare dist/ with the published site (SHA-256 per file)
+files compared (excluding pagefind/): 91; identical: 90
+/briefing/briefing.pdf
+HTML pages: 15, of them identical: 15
+pagefind files: 28 identical: 19
+local: producer Skia/PDF m149, 10 pages, CreationDate D:20261204135305+00'00', 6127 characters
+published: producer Skia/PDF m149, 10 pages, CreationDate D:20261204123005+00'00', 6127 characters
+briefing.pdf: whole-document character multiset identical: true 6127 6127
+```
+
+
+### I-024: the pull requests that say sync in their title
+
+Row: [SYS-REQ-024](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-024). Ran on the workstation; exit code 0.
+
+```
+$ bash ../inspect/i-024.sh
+```
+
+`i-024.sh`:
+
+```bash
+# SYS-REQ-024: which ecosystem-site pull requests say "sync" in their title, and whether their bodies name
+# `npm run status` and `status.json`.
+set -eu
+rows=$(gh pr list -R svelderrainruiz/ecosystem-site --state all --limit 100 --json number,title,body \
+  --jq '.[] | "\(.number) sync-in-title=\(.title|test("sync";"i")) npm-run-status=\(.body|contains("npm run status")) status.json=\(.body|contains("status.json"))"')
+echo "$rows" | grep 'sync-in-title=true' || true
+echo "pull requests: $(echo "$rows" | wc -l); sync-in-title=false: $(echo "$rows" | grep -c 'sync-in-title=false')"
+```
+
+Output:
+
+```
+14 sync-in-title=true npm-run-status=false status.json=false
+pull requests: 28; sync-in-title=false: 27
+```
+
+
 ### I-026a: the planning, install and persona records on GitHub
 
 Rows: [SYS-REQ-026](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-026), [SYS-REQ-029](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-029), [SYS-REQ-040](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-040). Ran on the laptop on 2026-12-05, `gh` signed in as the owner; each command exited 0. The commands are listed with their output.
@@ -31,138 +226,6 @@ $ gh issue view 498 -R svelderrainruiz/ecosystem-control --json title,createdAt,
 Concentrator v0.1.2: install the sandbox VS Code + benchmark actor persona entry | created 2026-12-01T16:10:35Z | names a capability of SYS-REQ-033 to 039: false
 $ gh issue view 24 -R svelderrainruiz/ecosystem --json title,createdAt,body --jq '"\(.title) | created \(.createdAt) | names a capability of SYS-REQ-033 to 039: \(.body | test("frame-extract|hash-verify|hit-correlate|ui-state|ocr|frame-diff|chart-read|augment"; "i"))"'
 Persona: read the canonical run-a79502ec capture through a derived, read-only folder | created 2026-12-04T07:02:44Z | names a capability of SYS-REQ-033 to 039: false
-```
-
-
-### I-027a: the workstation inventory
-
-Rows: [SYS-REQ-027](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-027), [SYS-REQ-028](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-028), [SYS-REQ-030](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-030), [SYS-REQ-031](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-031), [SYS-REQ-035](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-035), [SYS-REQ-042](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-042), [SYS-REQ-044](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-044). Ran on the workstation on 2026-12-05, piped over SSH from the laptop and removed afterwards; exit code 0. `r` prints each command after `$ `, then its output with the home folder shortened to `~` and the user name of the data disk's mount replaced with `<redacted>`.
-
-```
-$ bash ~/.cache/i-027a.sh
-```
-
-`i-027a.sh`:
-
-```bash
-# SYS-REQ-026 to 045, batch 5: the workstation inventory. Read-only: systemctl, journalctl, ss, ollama, curl GET, find.
-# The home folder is shortened to ~ and the user name of the data mount replaced with <redacted>.
-r() { echo "\$ $*"; eval "$*" 2>&1 | sed -E "s#$HOME#~#g; s#/run/media/[^/]+/#/run/media/<redacted>/#g"; }
-date -u +%FT%TZ
-r 'systemctl list-units --all --no-pager --legend=no "open-webui*" "owui-*" "ollama*" "*doc-sync*"'
-r 'systemctl list-unit-files --no-pager --legend=no "*doc-sync*" | wc -l'
-r 'systemctl --user list-unit-files --no-pager --legend=no "*doc-sync*" | wc -l'
-r 'find /etc/systemd /opt /usr/local/bin ~/.config/systemd ~/.local/bin -iname "*doc-sync*" 2>/dev/null | wc -l'
-r 'crontab -l 2>/dev/null | grep -ci doc-sync'
-r 'systemctl list-timers --all --no-pager --legend=no "owui-*"'
-r 'systemctl cat owui-healthcheck.timer --no-pager | grep -E "^On|^Persistent"'
-r 'systemctl cat owui-healthcheck.service --no-pager | grep -E "^ExecStart"'
-r 'journalctl -u owui-healthcheck.service --no-pager -n 6 -o short-iso | grep "healthcheck:" | cut -d" " -f1,4-'
-r 'systemctl show open-webui.service -p ActiveState -p SubState --no-pager'
-r 'grep -oE "^OLLAMA_BASE_URL=[^ ]*" /run/media/*/Data1/open-webui-0134/open-webui.env'
-r 'curl -s -m 5 http://10.211.0.1:8080/api/version; echo'
-r 'curl -s -m 5 -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/api/version'
-r 'ss -ltnH "( sport = :11435 or sport = :11436 or sport = :11437 or sport = :11434 )" | awk "{print \$4}" | sort -u'
-r 'systemctl is-active ollama.service'
-r 'OLLAMA_HOST=127.0.0.1:11435 ollama list'
-r 'for m in qwen2.5vl:3b gemma4:e4b; do echo "$m: $(OLLAMA_HOST=127.0.0.1:11435 ollama show $m | sed -n "/Capabilities/,/^$/p" | tail -n +2 | xargs)"; done'
-r 'python3 --version; python3 -c "import importlib.util as u; print(\"nptdms importable:\", u.find_spec(\"nptdms\") is not None)"'
-r 'for r in ~ /run/media/*/Data1; do find "$r" -maxdepth 7 \( -name "northstar*.tdms" -o -iname "*bake*off*" -o -iname "*bakeoff*" -o -iname "*test-set*" -o -iname "*label*.json*" \) -not -path "*/node_modules/*" 2>/dev/null; done | sed -E "s#.*/\.copilot/session-state/.*#(a file of a Copilot session-state folder)#; s#.*/##" | sort | uniq -c'
-r 'cd ~/lba-200/test/fixtures/tdms/wei05-golden && git -C ~/lba-200 rev-parse HEAD && find . -type f | sort | xargs sha256sum | cut -c1-12,65-'
-r 'sed -n 1,6p ~/.local/state/ecosystem-control/kpi-report.txt'
-r 'cd ~/svelderrainruiz/projectbuddy && git rev-parse HEAD && python3 -c "import json; d = json.load(open(\"tools/north-star-a4/pilot-labels.json\")); print(sorted(d), sorted({k for v in d.values() for x in v for k in x}))"'
-```
-
-Output:
-
-```
-2026-12-05T01:46:00Z
-$ systemctl list-units --all --no-pager --legend=no "open-webui*" "owui-*" "ollama*" "*doc-sync*"
-  open-webui.service       loaded active   running Open WebUI (research transport instance, admitted-IP only)
-  owui-healthcheck.service loaded inactive dead    Hourly healthcheck for the Open WebUI intelligence-platform personas
-  owui-healthcheck.timer   loaded active   waiting Run the Open WebUI healthcheck hourly
-$ systemctl list-unit-files --no-pager --legend=no "*doc-sync*" | wc -l
-0
-$ systemctl --user list-unit-files --no-pager --legend=no "*doc-sync*" | wc -l
-0
-$ find /etc/systemd /opt /usr/local/bin ~/.config/systemd ~/.local/bin -iname "*doc-sync*" 2>/dev/null | wc -l
-0
-$ crontab -l 2>/dev/null | grep -ci doc-sync
-0
-$ systemctl list-timers --all --no-pager --legend=no "owui-*"
-Fri 2026-12-04 19:01:14 MST 15min Fri 2026-12-04 18:01:14 MST 44min ago owui-healthcheck.timer owui-healthcheck.service
-$ systemctl cat owui-healthcheck.timer --no-pager | grep -E "^On|^Persistent"
-OnBootSec=5min
-OnUnitActiveSec=1h
-Persistent=true
-$ systemctl cat owui-healthcheck.service --no-pager | grep -E "^ExecStart"
-ExecStart=/usr/bin/python3 /opt/owui-maintenance/owui-healthcheck.py
-$ journalctl -u owui-healthcheck.service --no-pager -n 6 -o short-iso | grep "healthcheck:" | cut -d" " -f1,4-
-2026-12-04T18:01:48-07:00 healthcheck: wei04-coder ok=True 5.2s
-2026-12-04T18:01:48-07:00 healthcheck: wei05-coder ok=True 3.2s
-2026-12-04T18:01:48-07:00 healthcheck: wei06-coder ok=True 4.0s
-2026-12-04T18:01:48-07:00 healthcheck: alw-judge-helper ok=True 22.0s
-$ systemctl show open-webui.service -p ActiveState -p SubState --no-pager
-ActiveState=active
-SubState=running
-$ grep -oE "^OLLAMA_BASE_URL=[^ ]*" /run/media/*/Data1/open-webui-0134/open-webui.env
-OLLAMA_BASE_URL=http://127.0.0.1:11435
-$ curl -s -m 5 http://10.211.0.1:8080/api/version; echo
-{"version":"0.13.4","deployment_id":""}
-$ curl -s -m 5 -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/api/version
-000
-$ ss -ltnH "( sport = :11435 or sport = :11436 or sport = :11437 or sport = :11434 )" | awk "{print \$4}" | sort -u
-10.211.0.1%enp134s0:11435
-127.0.0.1:11435
-127.0.0.1:11436
-127.0.0.1:11437
-$ systemctl is-active ollama.service
-inactive
-$ OLLAMA_HOST=127.0.0.1:11435 ollama list
-NAME                                  ID              SIZE      MODIFIED    
-gemma4:e4b                            dc35e8d9c606    6.6 GB    4 days ago     
-projectbuddy-cpu:qwen3-14b-t16        566ceaaf00b2    9.3 GB    2 weeks ago    
-qwen3:14b                             bdbd181c33f2    9.3 GB    2 weeks ago    
-projectbuddy-cpu:qwen3-30b-a3b-t16    66e19a96603f    18 GB     2 weeks ago    
-bespoke-minicheck:latest              66607904c165    4.7 GB    2 weeks ago    
-qwen3:30b-a3b                         ad815644918f    18 GB     2 weeks ago    
-qwen3:8b                              500a1f067a9f    5.2 GB    2 weeks ago    
-projectbuddy:0.1-qwen2.5-7b           c9cb1607f6eb    4.7 GB    2 weeks ago    
-qwen2.5vl:3b                          fb90415cde1e    3.2 GB    3 weeks ago    
-qwen3-vl:4b                           a1b29c246319    3.3 GB    3 weeks ago    
-qwen3-vl:2b                           0635d9d857d4    1.9 GB    3 weeks ago    
-llama3.1:8b                           46e0c10c039e    4.9 GB    3 weeks ago    
-qwen2.5-coder:7b                      dae161e27b0e    4.7 GB    3 weeks ago    
-qwen2.5:7b                            845dbda0ea48    4.7 GB    3 weeks ago    
-$ for m in qwen2.5vl:3b gemma4:e4b; do echo "$m: $(OLLAMA_HOST=127.0.0.1:11435 ollama show $m | sed -n "/Capabilities/,/^$/p" | tail -n +2 | xargs)"; done
-qwen2.5vl:3b: completion vision
-gemma4:e4b: completion vision audio tools thinking
-$ python3 --version; python3 -c "import importlib.util as u; print(\"nptdms importable:\", u.find_spec(\"nptdms\") is not None)"
-Python 3.14.4
-nptdms importable: False
-$ for r in ~ /run/media/*/Data1; do find "$r" -maxdepth 7 \( -name "northstar*.tdms" -o -iname "*bake*off*" -o -iname "*bakeoff*" -o -iname "*test-set*" -o -iname "*label*.json*" \) -not -path "*/node_modules/*" 2>/dev/null; done | sed -E "s#.*/\.copilot/session-state/.*#(a file of a Copilot session-state folder)#; s#.*/##" | sort | uniq -c
-     12 (a file of a Copilot session-state folder)
-     15 pilot-labels.json
-$ cd ~/lba-200/test/fixtures/tdms/wei05-golden && git -C ~/lba-200 rev-parse HEAD && find . -type f | sort | xargs sha256sum | cut -c1-12,65-
-bd919051f724be4de15459a8df29fa80d7abc630
-2fc120c2832c  ./golden.json
-584f97979cf0  ./input/frame-00001.png
-d70ae31eea8b  ./input/frame-00002.png
-6d089174832b  ./input/frame-00003.png
-ac6e783a4f74  ./input/frame-00004.png
-8c60504ded33  ./README.md
-eb79d94580ef  ./wei05-series/images-00001.tdms
-fdee165eafbe  ./wei05-series/images-00001.tdms_index
-$ sed -n 1,6p ~/.local/state/ecosystem-control/kpi-report.txt
-kpi report, window 7 days ending 2026-11-30T07:01Z
-chores_run: 1008
-chores_by_name: burn-alarm=1007, kpi-report=1
-agent_calls_avoided: 1008 (includes a lower bound)
-share_of_recurring_calls: 0.0343
-operator_interrupts: 17
-$ cd ~/svelderrainruiz/projectbuddy && git rev-parse HEAD && python3 -c "import json; d = json.load(open(\"tools/north-star-a4/pilot-labels.json\")); print(sorted(d), sorted({k for v in d.values() for x in v for k in x}))"
-0611fc21440acf7d3242743eb0502dba6b26cf42
-['TEST-109', 'TEST-111', 'TEST-118', 'TEST-119'] ['claim', 'kind', 'label', 'reason']
 ```
 
 ---

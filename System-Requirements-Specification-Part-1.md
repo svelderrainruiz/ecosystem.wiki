@@ -1,11 +1,11 @@
-# Ecosystem: system requirements specification (part 1 of 8)
+# Ecosystem: system requirements specification (part 1 of 9)
 
 ## Document Control
 
 - System of interest: the ecosystem as a whole: its members, its hosts and CI, the versioned releases of this repository, the stakeholder site (`ecosystem-site`), the local AI personas and the zero-overage goal (ecosystem-control#480, decision D6).
 - Version: draft 1, written against `main` at `ec15fad` (2026-12-01).
 - Owner: the operator.
-- Status: Draft. Of the 74 rows, 22 are `Verified`, 3 are `Partial` and 49 are `specified`, after batches 1 to 3 and 5 of ecosystem#33 and the re-checks of SYS-REQ-002, 051, 053, 056, 057, 058 and 060; the evidence is in [[System-Requirements-Verification-Evidence]]. The [[RTM]] holds the installer requirements, whose status is still `specified`.
+- Status: Draft. Of the 78 rows, 23 are `Verified`, 6 are `Partial` and 49 are `specified`, after batches 1 to 3 and 5 of ecosystem#33, the re-checks of SYS-REQ-002, 051, 053, 056, 057, 058 and 060, and the DRS intake of ecosystem#52; the evidence is in [[System-Requirements-Verification-Evidence]]. The [[RTM]] holds the installer requirements, whose status is still `specified`.
 - Standard: `rsr/ecosystem-wiki-standard@8`, `system` scope: directory `system-requirements`, ID prefix `SYS-REQ`, sections Requirement, Rationale, Fit Criterion, Verification, Source, Priority, TestID, TestArtifact, CodeRef, Status. RSR `v0.15.0` holds it, the tag that `.repo-standards-review.json` pins.
 - Location: this file sits beside the SRS ([[Software-Requirements-Specification]]) because the wiki generator (`wiki_generate.py`) reads every page from one `docs` folder and has no source path per scope.
 - Publication: until the RSR consumer kit generates the `system` scope (repo-standards-review#1), the wiki publishes this file as a document page, not as one page per requirement.
@@ -30,7 +30,7 @@
   - the ecosystem's concentrator (`concentrator/`), which gathers the members', hosts' and billing status on the operator's laptop, and its per-user installer, whose partner choice installs only the pinned LabVIEW Benchmark Actor into a partner's VS Code;
   - the partner intake of this repository: `PARTNERS.md`, the partners' folders under `partners/` and the `partner files` check of pull requests;
   - the local personas, the Open WebUI Knowledge bases they read, and the paid-call record per operator challenge;
-  - the adoption of DIAdem across the ecosystem (section 12): the requirements snapshot that this repository's releases and the concentrator build, the API confidence levels, and what LBA and DRS do for a DIAdem license holder.
+  - the adoption of DIAdem across the ecosystem (section 12): the requirements snapshot that this repository's releases and the concentrator build, the API confidence levels, what LBA and DRS do for a DIAdem license holder, and DRS's released interfaces (SYS-REQ-075 to SYS-REQ-078).
 - Out of scope:
   - each member's own software requirements, which its own SRS and wiki hold (this repository's are the SRS ([[Software-Requirements-Specification]]));
   - the north-star TDMS format itself, which wei05 specifies;
@@ -40,7 +40,7 @@
 
 ## Members
 
-The site's member list (`src/data/members.json` in ecosystem-site, last changed on 2026-11-25) names eight members. Per the standard, the RSR requirement-registry constellation is the membership authority, not this table.
+The site's member list (`src/data/members.json` in ecosystem-site, last changed on 2026-11-25) names eight members. Per the standard, the RSR requirement-registry constellation is the membership authority, not this table. The SyRS also takes in the DIAdem Reviewer Station (DRS) as a member (ecosystem#52), with its requirements read at its `v0.2.0` tag commit, `d6daafdfe034ea9376426bc4a9fe0f4803c2116b739444c83a4348f0f89ab714`. The site's member list does not name it yet.
 
 | Member | Visibility | Role, as the site states it |
 |---|---|---|
@@ -50,6 +50,7 @@ The site's member list (`src/data/members.json` in ecosystem-site, last changed 
 | vi-history-suite | public | VS Code extension for VI history |
 | mprr | private | The manual procedure record/replay transport, aligned to LBA's shared contract |
 | lbabus | public | The coordination bus CLI, split from LBA |
+| diadem-reviewer-station (DRS) | public | Converts an LBA run to `run.tdms` and opens it for review in a DIAdem that the license holder already has (not on the site's list) |
 | repo-standards-review-consumer-kit | public | RSR's published consumer template (no requirements of its own) |
 | ecosystem | public | Ecosystem Runner installer |
 

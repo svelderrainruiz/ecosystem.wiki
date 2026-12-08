@@ -1,6 +1,6 @@
 # Ecosystem: system requirements specification
 
-This page is split into 8 parts to stay within the wiki page budget of 16384 bytes.
+This page is split into 9 parts to stay within the wiki page budget of 16384 bytes.
 
 ---
 
@@ -16,4 +16,5 @@ Generated from [docs/installer-spec/syrs.md](https://github.com/svelderrainruiz/
 - [[System-Requirements-Specification-Part-6]]
 - [[System-Requirements-Specification-Part-7]]
 - [[System-Requirements-Specification-Part-8]]
+- [[System-Requirements-Specification-Part-9]]
 <!-- /sections -->
