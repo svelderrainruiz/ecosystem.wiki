@@ -2,7 +2,7 @@
 
 ## Requirement
 
-The installer shall make no network request except to the pinned NSIS source, the user's own forge and the vendor registry that holds the pinned image digest.
+The installer shall make no network request except to the pinned NSIS source, the python.org and PyPI files that [[INST-REQ-105]] and [[INST-REQ-106]] pin, the user's own forge and the vendor registry that holds the pinned image digest.
 
 ## Decision
 
