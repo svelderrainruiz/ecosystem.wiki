@@ -1,4 +1,4 @@
-# Installer framework: test plan (part 1 of 3)
+# Installer framework: test plan (part 1 of 4)
 
 Private until the operator publishes it. Test plan and cases in the manner of ISO/IEC/IEEE 29119-2 and 29119-3 (test process and test documentation), as listed in the repo-standards-review standards map; no clause number is cited. Requirements: [[Software-Requirements-Specification]]. Mapping: [[RTM]].
 

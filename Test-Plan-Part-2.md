@@ -1,4 +1,4 @@
-# Installer framework: test plan (part 2 of 3)
+# Installer framework: test plan (part 2 of 4)
 
 | Id | Level | Requirements | Precondition | Steps | Expected result |
 |----|-------|--------------|--------------|-------|-----------------|
