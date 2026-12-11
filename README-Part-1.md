@@ -1,0 +1,71 @@
+# Installer framework specification (part 1 of 2)
+
+Private until the operator publishes it.
+
+
+## Purpose
+
+This folder specifies the installer framework of issue #36 so completely that an agent given only `docs/installer-spec/` can reproduce the installer's intended behaviour without asking anyone. Contributors and partners build an NSIS installer from source and run it interactively or silently, giving the inputs it needs, against a curated design in the shape of the repo-standards-review packet. A sentence that cannot be written precisely is a design gap and is recorded as an open question, never guessed.
+
+
+## Status
+
+Specification only (issue #48). No installer code, no build script and no extension change exist in this slice. Discovery rounds 1 to 5 are recorded in #36, #39 and #40.
+
+
+## Document map
+
+| File | Content |
+|------|---------|
+| [[System-Requirements-Specification]] | System requirements `SYS-REQ-NNN` of the ecosystem as a whole (ecosystem-control#480): members, hosts and CI, releases, site, personas, zero-overage goal; `CodeRef` traces to `INST-REQ`. Draft. |
+| [[DIAdem-Adoption-Program-Record]] | Program record of the DIAdem adoption (grant G25): the requirements snapshot, the API confidence levels L0 to L4, and the release order; section 12 of the SyRS. Proposed. |
+| [api-surface.csv](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/requirements/api-surface.csv) | The API surface of this repository: one row per public command-line element of the concentrator, its installer and the Ecosystem Runner installer, traced only to rows of [[System-Requirements-Specification]]; an element with no supported trace stays untraced. Checked by `python -m tools.requirements_snapshot --check-surface docs/requirements/api-surface.csv docs/installer-spec/syrs.md`. |
+| [[Decisions]] | Decision register `D-R<round>-<n>` plus D17 from ecosystem-control#480 and D-F1 to D-F4 of the filing kit (ecosystem#106), with the changes between rounds flagged. |
+| [[Software-Requirements-Specification]] | Requirements `INST-REQ-NNN`: one testable sentence, rationale, priority, method, test case. |
+| [[Architecture]] | Context, building blocks, install flow with the elevation moment, trust chain, data boundary, update, rollback, repair and uninstall flows, the extension's role. |
+| [[Test-Plan]] | Levels, what each environment can and cannot prove, test cases `INST-TC-NNN`. |
+| [[RTM]] | Traceability: requirement to decision, architecture element and test case; decision to requirement. |
+| [[Slice-Plan]] | Plan of the installer code: slices SL-1 to SL-8 with requirements, dependencies, proof needs and first tests; checked by `tests/test_installer_slice_plan.py`. |
+| [[Risks-And-Open-Questions]] | Accepted risks, UNVERIFIED claims, and the open questions with their three choices, recommendation and the operator's answer. |
+
+
+## How to read it
+
+Start with decisions, then requirements, then architecture. Evidence tags: OBSERVED (seen in a named source), INFERRED (reasoning), UNVERIFIED (not checked). A requirement marked INFERRED rests on a reviewer's reasoning, not on a decision. The standards named (ISO/IEC/IEEE 29148, 29119-2, 29119-3, 42010) come from the repo-standards-review standards map; no clause number is cited.
+
+
+## Definition of done for the specification
+
+1. Every requirement has a decision, an architecture element and at least one test case (rtm.md).
+2. Every decision maps to a requirement or says why not.
+3. Every gap is an open question with three choices, or an accepted risk with a decision.
+4. `python3 -m unittest tests.test_installer_spec` passes: traceability, links, forbidden content, titles.
+5. An independent review finds no unrecorded gap, and the operator has answered or deferred each open question.
+
+Item 5: the operator has answered all thirteen open questions (OQ-001 to OQ-013, answered 2026-11-21): 13 resolved, 0 open. The independent review of the finished set is not recorded in this folder.
+
+
+## Shape (repo-standards-review)
+
+Governed requirement row format in srs.md: `Id | Requirement | Decision | Prio | Method | Test`. The Decision cell holds decision ids, or INFERRED when no decision exists. Singular rule: every row has exactly one `shall`, one behaviour per row (ISO/IEC/IEEE 29148 singular and no and/or splitting). Ids need not be in numeric order: ids 067 and up are rows split out for the singular rule, or added later by the operator's answers, and sit at the end of their section.
+
+Checker: `python3 ~/work/rsr-m2b/scripts/requirements_quality_check.py <repo> --spec-path docs/installer-spec/srs.md --json`. Result: `ok: true`, 101 requirement rows checked, 0 findings. The in-repo test `tests/test_installer_spec.py` enforces the one-`shall` rule with a negative control, because CI cannot run the external checker.
+
+Not done: (1) the skill's preflight and the docs workbench, which need the governed GitLab setup; (2) clause numbers, which were not checked in the skill's references, so none are cited.
+
+
+## Before publishing
+
+1. Replace issue links by decision ids.
+2. Remove account names.
+3. Review every verbatim quote in decisions.md.
+
+
+## Publication rules
+
+Private until the operator publishes it. The folder holds no secrets, hosts, customer names, personal details, money amounts or personal-PC names; the machine check enforces part of this. Short verbatim quotes appear only in decisions.md.
+
+---
+
+Generated from [docs/installer-spec/README.md](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/README.md) on `main`. Edit the source in the repository, not this page.
+
