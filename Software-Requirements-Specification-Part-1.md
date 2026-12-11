@@ -1,4 +1,4 @@
-# Installer framework: software requirements specification (part 1 of 2)
+# Installer framework: software requirements specification (part 1 of 3)
 
 Private until the operator publishes it. Shape: requirements with an identifier, one testable sentence with exactly one `shall`, a rationale (decision id), a priority, a verification method and a test case, in the manner of ISO/IEC/IEEE 29148 (requirements quality and traceability), as listed in the repo-standards-review standards map. Ids are stable and need not be in numeric order: rows split out for the singular rule, or added later by the operator's answers, carry ids from 067 up and sit at the end of their section.
 

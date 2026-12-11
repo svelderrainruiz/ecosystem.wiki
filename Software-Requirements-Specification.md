@@ -1,6 +1,6 @@
 # Installer framework: software requirements specification
 
-This page is split into 2 parts to stay within the wiki page budget of 16384 bytes.
+This page is split into 3 parts to stay within the wiki page budget of 16384 bytes.
 
 ---
 
@@ -10,4 +10,5 @@ Generated from [docs/installer-spec/srs.md](https://github.com/svelderrainruiz/e
 <!-- sections -->
 - [[Software-Requirements-Specification-Part-1]]
 - [[Software-Requirements-Specification-Part-2]]
+- [[Software-Requirements-Specification-Part-3]]
 <!-- /sections -->

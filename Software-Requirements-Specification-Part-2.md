@@ -1,4 +1,4 @@
-# Installer framework: software requirements specification (part 2 of 2)
+# Installer framework: software requirements specification (part 2 of 3)
 
 ## 4. Elevation, footprint and runner modes
 
@@ -88,8 +88,6 @@
 | [[INST-REQ-097]] | The operator's own-PC test shall be completed before the first partner joins (INFERRED). | INFERRED | S | I | [[INST-TC-051]] |
 | [[INST-REQ-101]] | The source repository's rules shall accept changes by pull request only, never run a pull request from a fork on any self-hosted runner, and name the operator as the only code owner. | D-R6-9 | M | I | [[INST-TC-057]] |
 | [[INST-REQ-107]] | The pull request that prepares a versioned release shall run a licence check that names each component the release redistributes (at least NSIS, CPython, npTDMS and NumPy) with its licence, and fails when a redistributed component has no entry or a notice its licence requires is missing from the release. | SYS-REQ-017 | M | T | [[INST-TC-063]] |
-
-Requirement count: 108.
 
 ---
 
