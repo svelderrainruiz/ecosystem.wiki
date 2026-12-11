@@ -10,9 +10,9 @@ Every page is generated from the repository's `docs/` folder on `main` by `wiki_
 
 ## Specifications
 
-- [[Software-Requirements-Specification]]: 123 requirements, one page each under `software-requirements/`.
+- [[Software-Requirements-Specification]]: 124 requirements, one page each under `software-requirements/`.
 - [[Requirements-Traceability-Matrix]]: each requirement with its status and tests.
-- [[Test-Plan]]: 77 test items, one stub page each under `tests/`.
+- [[Test-Plan]]: 78 test items, one stub page each under `tests/`.
 
 ## More documentation
 
