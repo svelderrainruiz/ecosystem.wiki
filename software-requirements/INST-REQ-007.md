@@ -6,7 +6,7 @@ The build script shall use the downloaded NSIS 3.13 portable zip only after its 
 
 ## Decision
 
-D-R4-5
+D-R4-5, D-B1
 
 ## Priority
 
