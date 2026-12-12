@@ -39,7 +39,7 @@ The commander's draft order was: trust chain and build script; input schema and 
   - test_download_goes_to_the_user_folder: per user, no elevation (069).
 - Definition of done: the build script runs end to end against fakes, refuses every bad input with a typed error, the pins file is the only source of hashes, tests are green in CI.
 - Size: M, about 600 lines. One script like `winev/bake.py` plus its tests.
-- Risk: the NSIS 3.10 flags that make a build deterministic are INFERRED, so "fixed inputs" may still not give equal hashes (see [[INST-REQ-014]] in section E).
+- Risk: the pinned NSIS's flags (3.10 when planned; 3.13 since ecosystem#117) that make a build deterministic are INFERRED, so "fixed inputs" may still not give equal hashes (see [[INST-REQ-014]] in section E).
 
 
 ### SL-2 Trust chain

@@ -70,7 +70,7 @@ SL-1 --+--> SL-2
 | SL-8 | Clean base for the release proof; the operator's own PC for [[INST-REQ-062]] and [[INST-REQ-097]] (section E). |
 
 - Agents never touch the operator's own PC. They hand over a script and a checklist; the operator runs it and records the result.
-- The ONE planned base rebuild belongs at SL-4, before its guest run. The base has no network card, so the pinned NSIS 3.10 zip must be baked in rather than downloaded, and the guest needs the Windows features the service test uses. Doing it once at SL-4 serves SL-2, SL-3, SL-4, SL-5 and SL-6 guest runs, which then use snapshots of that one base.
+- The ONE planned base rebuild belongs at SL-4, before its guest run. The base has no network card, so the pinned NSIS zip (3.10 when planned; 3.13 since ecosystem#117) must be baked in rather than downloaded, and the guest needs the Windows features the service test uses. Doing it once at SL-4 serves SL-2, SL-3, SL-4, SL-5 and SL-6 guest runs, which then use snapshots of that one base.
 - Until SL-4 every slice is verified on the host, so SL-1 to SL-3 can merge before any guest time is spent.
 
 
