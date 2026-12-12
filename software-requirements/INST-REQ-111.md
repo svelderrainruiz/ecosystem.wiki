@@ -2,11 +2,11 @@
 
 ## Requirement
 
-The filing kit shall record LabVIEW 2025 Q3 64-bit as present only when the 64-bit registry key of LabVIEW 25.0 holds a version 25.3.x whose `LabVIEW.exe` exists.
+The filing kit shall record LabVIEW 2026 Q3 64-bit as present only when the 64-bit registry key of LabVIEW 26.0 holds a version 26.3.x whose `LabVIEW.exe` exists.
 
 ## Decision
 
-D-F1
+D-F1, D-F5
 
 ## Priority
 
