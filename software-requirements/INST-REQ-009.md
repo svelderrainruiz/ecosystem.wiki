@@ -2,7 +2,7 @@
 
 ## Requirement
 
-The build script shall check that Git and the container engine are present and report their versions.
+The build script shall check that Git and the container engine are present and report their versions, or `version unknown` when a version cannot be read within a short timeout (ecosystem#164).
 
 ## Decision
 
