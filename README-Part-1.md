@@ -1,4 +1,4 @@
-# Installer framework specification (part 1 of 2)
+# Installer framework specification (part 1 of 3)
 
 Private until the operator publishes it.
 
@@ -64,6 +64,9 @@ Not done: (1) the skill's preflight and the docs workbench, which need the gover
 ## Publication rules
 
 Private until the operator publishes it. The folder holds no secrets, hosts, customer names, personal details, money amounts or personal-PC names; the machine check enforces part of this. Short verbatim quotes appear only in decisions.md.
+
+
+## Change log
 
 ---
 
