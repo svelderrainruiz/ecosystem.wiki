@@ -12,7 +12,7 @@ Links: R1 is the issue body [#36](https://github.com/svelderrainruiz/ecosystem-c
 | Id | Decision | Who | Quote or note | Flag |
 |----|----------|-----|---------------|------|
 | D-R1-1 | One shared framework plus one small installer per use case. The laptop runner was first. | Decided, "as proposed" | | Changed by D-R2-1 (the harmless check now goes first). |
-| D-R1-2 | Contributors and partners build the installer from source only; nobody receives a binary from us. NSIS 3.10 pinned, one build script, stock plugins only. | Decided | "build from source only, never a binary from us" | The "stock plugins only" part came with the proposal and was not objected to (adopted). Refined by D-R2-6 and D-R4-5. Amended by D17. |
+| D-R1-2 | Contributors and partners build the installer from source only; nobody receives a binary from us. NSIS 3.10 pinned, one build script, stock plugins only. | Decided | "build from source only, never a binary from us" | The "stock plugins only" part came with the proposal and was not objected to (adopted). Refined by D-R2-6 and D-R4-5. Amended by D17. The pin moved to NSIS 3.13 (ecosystem#117, CVE-2025-43715). |
 | D-R1-3 | One schema generates the screens and the silent mode. Secrets are never on a command line. Inputs: URLs, keys or tokens, allow-lists, folder paths, proxy or DNS settings, partner or organisation ID, the LabVIEW version, and the NI Docker image with its variant (Windows or Linux) and year. Licence data was not selected. | Decided | | Licence handling added by D-R3-1. "2025 has no Windows variant" was the operator's statement and was later observed to be true (see risks file). |
 | D-R1-4 | Silent mode serves our own automated tests and IT teams deploying to many PCs. | Decided | | |
 | D-R1-5 | The full document set, complete enough to rebuild the installer from it, gated by a repo-standards-review run and an independent reviewer. | Decided, "as proposed" | | |
@@ -51,7 +51,7 @@ Links: R1 is the issue body [#36](https://github.com/svelderrainruiz/ecosystem-c
 | D-R4-2 | Accepted PCs: Windows 11 Pro and Enterprise, Windows Server 2022 and 2025. Windows 10 and Home are refused with a plain reason. NI and Docker licence conditions are two separate "yes" boxes. | Decided | | |
 | D-R4-3 | Source is a public repository. A GitHub Windows check runs on every change, a clean Windows 11 machine before each release, and the operator tests on his own PC. | Decided | | |
 | D-R4-4 | First-release VM panel in the extension: per launched VM the time until ready, CPU, memory, disk, plus Linux-container use only, with the experiment name and result. | Decided | | Extension feature, not an installer requirement. |
-| D-R4-5 | Build tool: NSIS 3.10 portable zip downloaded per user after checking the recorded fingerprint. Git and the container engine are only checked, never installed. | Decided | | |
+| D-R4-5 | Build tool: NSIS 3.10 portable zip downloaded per user after checking the recorded fingerprint. Git and the container engine are only checked, never installed. | Decided | | The pin moved to NSIS 3.13 (ecosystem#117, CVE-2025-43715). |
 | D-R4-6 | Time zone is an installer input: pre-selected from the PC with country, the zone name is stored, evidence is stored in UTC. | Adopted | "Aim higher, include it on the NSIS installer as well, so that people can place their timezone there." | Proposed after R3, adopted in R4. |
 | D-R4-7 | The first real PC is the operator's own PC, tested by him personally. | Decided | "I will test the installer locally at the laptop." | A PC may hold customer data. Update comment above. |
 | D-R4-8 | Container statistics for experiments are in scope for the extension panel, Linux containers only. | Decided | "only for Linux containers since some features may not be available for windows containers" | Issue #40. Extension feature, not an installer requirement. |
@@ -63,7 +63,7 @@ Links: R1 is the issue body [#36](https://github.com/svelderrainruiz/ecosystem-c
 | Id | Decision | Who | Quote or note | Flag |
 |----|----------|-----|---------------|------|
 | D-R5-1 | Uninstall promises only what it can do offline: it removes the service, folder and keys on the PC, then prints what is left to delete at the forge. It never says "registration removed" unless the forge confirmed it. | Adopted | | Changes D-R3-4. |
-| D-R5-2 | No claim "two builds match" until two real builds match (all inputs fixed, file dates not stored, pinned NSIS 3.10 files, fixed compressor settings). | Adopted | | Changes D-R2-5. |
+| D-R5-2 | No claim "two builds match" until two real builds match (all inputs fixed, file dates not stored, pinned NSIS 3.10 files, fixed compressor settings). | Adopted | | Changes D-R2-5. The pin moved to NSIS 3.13 (ecosystem#117, CVE-2025-43715). |
 | D-R5-3 | Rollback promises only "previous program files restored". Repair is the same installer in repair mode and never creates keys or registers silently. | Adopted | | |
 | D-R5-4 | The screen before the administrator prompt lists exactly what will change; everything before it runs without administrator rights. Local-only mode is named "Local only (no forge)". | Adopted | | |
 | D-R5-5 | Uninstall with no internet: remove everything on the PC and print what to delete at the forge. | Decided | "Remove everything on the PC and print what to delete at the forge (my pick)" | |
@@ -90,15 +90,6 @@ Links: R1 is the issue body [#36](https://github.com/svelderrainruiz/ecosystem-c
 | D-R6-11 | The diagnostics allow-list is a file in the source and the operator reviews every change to it. A second reviewer is added once a second person exists. | Decided | "File in source; you review every change (second reviewer later)" | Answer to OQ-010, not the recommended option (B). With D-R6-3 nobody else could approve, so A now and B once a second person exists; the operator accepted this. Refines D-R5-7. Exposure: ACCEPTED RISK AR-3. |
 | D-R6-12 | The installer refuses to set up a runner for a second forge on a PC. | Decided | "Refuse a second forge on a PC" | Answer to OQ-011. Refines D-R2-2 (a partner may own both forges; a PC serves one). |
 | D-R6-13 | The runner service runs under a dedicated virtual service account, and its folder is under the machine's program-data location. | Decided | "Dedicated virtual service account; folder in the machine's program-data location" | Answer to OQ-012. Refines D-R3-4. |
-
-
-## Ecosystem decisions (ecosystem-control#480)
-
-| Id | Decision | Who | Quote or note | Flag |
-|----|----------|-----|---------------|------|
-| D17 | D1 stands: every versioned release carries `installer.exe` and its expected fingerprint (SHA-256 in `SHA256SUMS`). Partners still build from source, and a partner counts as calibrated only when their own build reproduces the published fingerprint (ecosystem-control#483 PO4). | Decided, 2026-12-01 14:16:08 (Amsterdam) | "d1_stands" | Amends D-R1-2, D-R2-6 and [[INST-REQ-068]]. |
-
-Count: 5 + 7 + 6 + 9 + 9 + 13 + 1 + 4 = 54 decisions.
 
 ---
 

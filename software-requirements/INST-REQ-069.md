@@ -2,7 +2,7 @@
 
 ## Requirement
 
-The build script shall download the NSIS 3.10 portable zip per user.
+The build script shall download the NSIS 3.13 portable zip per user.
 
 ## Decision
 

@@ -2,7 +2,7 @@
 
 ## Requirement
 
-The build script shall use the downloaded NSIS 3.10 portable zip only after its sha256 equals the recorded fingerprint.
+The build script shall use the downloaded NSIS 3.13 portable zip only after its sha256 equals the recorded fingerprint.
 
 ## Decision
 
