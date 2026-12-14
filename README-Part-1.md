@@ -1,4 +1,4 @@
-# Installer framework specification (part 1 of 5)
+# Installer framework specification (part 1 of 6)
 
 Private until the operator publishes it.
 
