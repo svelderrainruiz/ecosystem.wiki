@@ -2,6 +2,7 @@
 
 | Id | Level | Requirements | Precondition | Steps | Expected result |
 |----|-------|--------------|--------------|-------|-----------------|
+| [[INST-TC-055]] | L2 | 099 | Container mode with both boxes unticked, then ticked; a fake registry | Run the installer; watch the engine's pull log | No pull before both boxes are ticked; then one pull by the pinned digest, on the test PC |
 | [[INST-TC-056]] | L0 | 100 | Built installer | List its contents and the release files | No image layers or image archive in the installer or the release |
 | [[INST-TC-057]] | L0 | 101 | Repository settings, workflow files and code-owners list (INFERRED design) | Inspect | Changes reach the default branch only by pull request; no job that a pull request from a fork can start names a self-hosted runner; the code-owners list names only the operator |
 | [[INST-TC-061]] | L0, L2 | 105 | `installer/pins.json` at the release's tag; the release's assets; a copy of the ZIP with one byte changed and one with a byte removed | Check the CPython pin (version 3.14.4, a python.org URL of the amd64 embeddable ZIP, a size, 64 hex digits of sha256); compute the size and sha256 of the release's ZIP and of both copies; at L2, unpack the ZIP and run its `python.exe --version` | The pin is complete; the release's ZIP has the pinned size and sha256; each copy is refused; `python.exe` prints `Python 3.14.4` |

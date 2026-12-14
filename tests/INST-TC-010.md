@@ -7,5 +7,5 @@ No test definition exists yet: this stub records the docs/installer-spec/test-pl
 - **Level:** L0
 - **Requirements:** 013
 - **Precondition:** Source checkout
-- **Steps:** Inspect the `.nsi` and build script
-- **Expected result:** Each fixed input of [[INST-REQ-013]] is present; no date or time macro
+- **Steps:** Inspect the `.nsi`, the build script and `installer/pins.json`; run the pinned makensis with a planted profile `nsisconf.nsh`
+- **Expected result:** Each fixed input of [[INST-REQ-013]] is present, `-NOCONFIG` once among the pinned compile flags; no date or time macro; the planted `nsisconf.nsh` does not reach a compile with the flag (ecosystem#166)
