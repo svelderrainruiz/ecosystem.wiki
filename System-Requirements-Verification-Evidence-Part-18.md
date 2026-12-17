@@ -1,4 +1,24 @@
-# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 18 of 23)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 18 of 24)
+
+## DRS intake runs
+
+- D-1, the laptop (Windows, Node 24, Python 3.14.4), on 2026-12-08: a detached worktree of DRS at `v0.2.0` (`git rev-parse HEAD` prints `d6daafdfe034ea9376426bc4a9fe0f4803c2116b739444c83a4348f0f89ab714`), then `npm ci`, `npm test` and `python -m unittest discover -s tests`. `npm test`: 551 tests, 545 pass, 0 fail, 6 skipped. The per-case results were recorded again with `node --test --test-reporter=tap "test/*.test.mjs"`, which gives the same counts. The six skips are Windows limits:
+  - the T-023 E7 FIFO case (FIFOs);
+  - two stages of a T-023 E7 report case (a folder holding an open file cannot be renamed);
+  - the requirements snapshot-symlink case (symbolic links);
+  - two T-023 P4 subcases (a file symbolic link; an owner-unwritable folder).
+
+  None is a T-005, T-007, T-009 to T-014, T-018, T-019 or T-024 case, and each passes in D-2. The Python suite: 46 tests, OK, 2 skipped.
+- D-2: DRS's CI on the tag commit: [`tests`](https://github.com/labview-benchmark-actor-plugins/diadem-reviewer-station/actions/runs/47996629964/job/147241460934), [`data-boundary`](https://github.com/labview-benchmark-actor-plugins/diadem-reviewer-station/actions/runs/47996630006/job/147241461440), `wiki-validate`, `consumer-check` and CodeQL are `success`, and the commit statuses `drs/A5` and `drs/A6` are `success`. `tests` (Linux) has 551 tests: 509 pass, 0 fail and 42 skipped. Of the skips, 40 are DIAdem/WSH-only or other Windows-only cases:
+  - 33 run only on Windows, among them the DIAdem scripts that run under `cscript.exe`;
+  - 3 need a directory junction;
+  - 2 need Windows PowerShell;
+  - 1 needs an open file that Windows refuses to replace;
+  - 1 needs a local Windows path for the `-Tdms` route.
+
+  The other 2 are the npTDMS cross-checks (no Python with npTDMS on the runner). Each of the 42 passes in D-1.
+- D-3: `gh release download v0.2.0` of DRS. `diadem-reviewer-station-v0.2.0.zip` (215360 bytes) has SHA-256 `e787a34d1e5f05c86147a50f9e9749d3b4a2364332adc86bd7778cacdbcfeab3`, the line that `SHA256SUMS` gives it. It holds 54 entries, exactly the `FILES` list of `tools/package_release.py` at the tag, with the extensions `.json`, `.md`, `.mjs`, `.ps1`, `.vbs` and none (`LICENSE`). No entry is under `test/` or `tests/`, and none is a `.dll`, `.exe`, `.chm`, `.pdf`, `.msi`, `.vi`, `.lvlib`, `.tdm`, `.tdms` or `.nipkg` file.
+
 
 ## Inspection scripts
 
@@ -181,103 +201,6 @@ Output:
 ```
 echo @@owui; systemctl is-active open-webui.service; echo @@pg; systemctl list-units --type=service --all --no-legend --plain 'postgresql*'; echo @@ollama; curl -s --max-time 5 http://127.0.0.1:11434/api/version || echo curl exit $?; echo; echo @@df; df -h /
 ```
-
-
-### I-056b: the sensitive-string scan
-
-Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the laptop in the branch's checkout at `3806900`; exit code 0. `SCAN_WORDS` held nine words: the laptop's host name, a part of the workstation's host name, the operator's user names on both hosts, the workstation's four IPv4 addresses (its SSH address among them) and one organisation name.
-
-```
-> $env:SCAN_WORDS='<the nine words>'; python -B ..\inspect\i-056b.py 7413821 3806900
-```
-
-`i-056b.py`:
-
-```python
-"""SYS-REQ-056: the sensitive-string scan of the lines a change adds, and of the committed example configuration.
-
-Usage: python3 i-056b.py BASE HEAD. SCAN_WORDS holds the operator's real host names, user names and addresses, comma-separated;
-it is set only in the shell that runs the scan, so they are not published here. Each check prints its hits, then its count.
-"""
-import os
-import re
-import subprocess
-import sys
-
-base, head = sys.argv[1], sys.argv[2]
-words = [w for w in os.environ.get("SCAN_WORDS", "").split(",") if w]
-diff = subprocess.run(["git", "diff", "--unified=0", f"{base}..{head}"], capture_output=True, text=True, check=True).stdout
-added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
-example = subprocess.run(["git", "show", f"{head}:concentrator/concentrator.example.json"], capture_output=True, text=True,
-                         check=True).stdout.splitlines()
-ALLOWED_HOSTS = ("127.0.0.1", "localhost", "github.com", "api.github.com")
-CHECKS = {
-    "an operator word from SCAN_WORDS": lambda t: [w for w in words if w.lower() in t.lower()],
-    "an IPv4 address other than 127.0.0.1": lambda t: re.findall(r"\b(?!127\.0\.0\.1\b)\d{1,3}(?:\.\d{1,3}){3}\b", t),
-    "an e-mail address (systemd unit names such as postgresql@16-main.service excluded)":
-        lambda t: [m for m in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", t) if not m.endswith(".service")],
-    "a profile or home path": lambda t: re.findall(r"(?i)[a-z]:[\\\\/]+users[\\\\/]|/home/|/Users/", t),
-    "a URL host outside .example": lambda t: [h for h in re.findall(r"https?://([^/:\s\"'`)]+)", t)
-                                             if not h.endswith(".example") and h not in ALLOWED_HOSTS],
-}
-print(f"{len(words)} operator words; {len(added)} added lines in {base}..{head}; {len(example)} lines in concentrator.example.json")
-for what, find in CHECKS.items():
-    for source, lines in (("added", added), ("example", example)):
-        hits = [hit for line in lines for hit in find(line)]
-        for hit in hits:
-            print(f"  {source}: {what}: {hit}")
-        print(f"{source}: {what}: {len(hits)}")
-```
-
-Output:
-
-```
-9 operator words; 899 added lines in 7413821..3806900; 20 lines in concentrator.example.json
-added: an operator word from SCAN_WORDS: 0
-example: an operator word from SCAN_WORDS: 0
-added: an IPv4 address other than 127.0.0.1: 0
-example: an IPv4 address other than 127.0.0.1: 0
-added: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
-example: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-  added: a profile or home path: /home/
-  added: a profile or home path: /Users/
-added: a profile or home path: 32
-example: a profile or home path: 0
-added: a URL host outside .example: 0
-example: a URL host outside .example: 0
-```
-
-The thirty-two profile-or-home-path hits come from sixteen added lines, all on this page: the check's own pattern in the copy of this script, the earlier output of this scan, and the sentences that explain it. `git diff --unified=0 7413821..3806900 -- . ':!docs/installer-spec/syrs-evidence.md'` has no added line with either string. Without the exclusion, the e-mail check finds `postgresql@16-main.service` five times in the added test lines, a systemd unit name.
 
 ---
 

@@ -1,4 +1,4 @@
-# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 17 of 23)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 17 of 24)
 
 ## SYS-REQ-043
 
@@ -80,24 +80,34 @@ Verdict: **Verified**. Every condition is shown at the tag, and DRS-REQ-014 and 
 | Every cited row that is not `Implemented` in DRS's RTM at the tag is listed as an open condition. | Shown: none is. DRS-REQ-014 and DRS-REQ-016 are `Implemented` at the tag. |
 
 
-## DRS intake runs
+## SYS-REQ-079
 
-- D-1, the laptop (Windows, Node 24, Python 3.14.4), on 2026-12-08: a detached worktree of DRS at `v0.2.0` (`git rev-parse HEAD` prints `d6daafdfe034ea9376426bc4a9fe0f4803c2116b739444c83a4348f0f89ab714`), then `npm ci`, `npm test` and `python -m unittest discover -s tests`. `npm test`: 551 tests, 545 pass, 0 fail, 6 skipped. The per-case results were recorded again with `node --test --test-reporter=tap "test/*.test.mjs"`, which gives the same counts. The six skips are Windows limits:
-  - the T-023 E7 FIFO case (FIFOs);
-  - two stages of a T-023 E7 report case (a folder holding an open file cannot be renamed);
-  - the requirements snapshot-symlink case (symbolic links);
-  - two T-023 P4 subcases (a file symbolic link; an owner-unwritable folder).
+`Partial`. On the laptop, in a clone of ecosystem-ui at `2d5f874` and in ecosystem-ops `6f1fdd9` (the same package under `tools/ecosystem-ui`): `npm run types-report --silent -- labview/type-report.txt --vi labview` prints `39 types, 0 differences`; `npm test` gives 32 of 32 and 26 of 26. Open condition: four types of the 43 of the mapping table have no type VI (`Banner`, `EncodedFrame`, `Reading`, `Handoff`).
 
-  None is a T-005, T-007, T-009 to T-014, T-018, T-019 or T-024 case, and each passes in D-2. The Python suite: 46 tests, OK, 2 skipped.
-- D-2: DRS's CI on the tag commit: [`tests`](https://github.com/labview-benchmark-actor-plugins/diadem-reviewer-station/actions/runs/47996629964/job/147241460934), [`data-boundary`](https://github.com/labview-benchmark-actor-plugins/diadem-reviewer-station/actions/runs/47996630006/job/147241461440), `wiki-validate`, `consumer-check` and CodeQL are `success`, and the commit statuses `drs/A5` and `drs/A6` are `success`. `tests` (Linux) has 551 tests: 509 pass, 0 fail and 42 skipped. Of the skips, 40 are DIAdem/WSH-only or other Windows-only cases:
-  - 33 run only on Windows, among them the DIAdem scripts that run under `cscript.exe`;
-  - 3 need a directory junction;
-  - 2 need Windows PowerShell;
-  - 1 needs an open file that Windows refuses to replace;
-  - 1 needs a local Windows path for the `-Tdms` route.
 
-  The other 2 are the npTDMS cross-checks (no Python with npTDMS on the runner). Each of the 42 passes in D-1.
-- D-3: `gh release download v0.2.0` of DRS. `diadem-reviewer-station-v0.2.0.zip` (215360 bytes) has SHA-256 `e787a34d1e5f05c86147a50f9e9749d3b4a2364332adc86bd7778cacdbcfeab3`, the line that `SHA256SUMS` gives it. It holds 54 entries, exactly the `FILES` list of `tools/package_release.py` at the tag, with the extensions `.json`, `.md`, `.mjs`, `.ps1`, `.vbs` and none (`LICENSE`). No entry is under `test/` or `tests/`, and none is a `.dll`, `.exe`, `.chm`, `.pdf`, `.msi`, `.vi`, `.lvlib`, `.tdm`, `.tdms` or `.nipkg` file.
+## SYS-REQ-080
+
+`Verified`. In ecosystem-ui at `2d5f874`: `npm test` gives 32 of 32; the parser's 11 cases are among them (the two forms of absence; the unit of a measured value).
+
+
+## SYS-REQ-081
+
+`Verified`. In ecosystem-ui at `2d5f874`: `npm test` 32 of 32 and `npm run typecheck` exit 0. In ecosystem-ops at `6f1fdd9`, under `tools/ecosystem-ui`: `npm test` 26 of 26 and `npm run typecheck` exit 0.
+
+
+## SYS-REQ-082
+
+`specified`. Measured on 2026-12-17: the 38 rows of the panel run from pixel row 462 to 1313 at the reference scaling of 150 %. Open condition: the reading from three metres.
+
+
+## SYS-REQ-083
+
+`specified`. Measured on the frame of 2026-12-17: the workstation group holds twelve rows, read over one read-only SSH session. Open condition: the presence, health, free space and age of the last backup of every backup disk.
+
+
+## SYS-REQ-084
+
+`specified`. Not measured on 2026-12-17.
 
 ---
 

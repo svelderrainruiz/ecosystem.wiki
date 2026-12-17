@@ -1,4 +1,38 @@
-# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 22 of 23)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 22 of 24)
+
+### I-026a: the planning, install and persona records on GitHub
+
+Rows: [SYS-REQ-026](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-026), [SYS-REQ-029](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-029), [SYS-REQ-040](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-040). Ran on the laptop on 2026-12-05, `gh` signed in as the owner; each command exited 0. The commands are listed with their output.
+
+Output:
+
+```
+$ gh issue view 482 -R svelderrainruiz/ecosystem-control --json state,createdAt,updatedAt,comments --jq '"\(.state) created \(.createdAt) updated \(.updatedAt) comments \(.comments | length)"'
+OPEN created 2026-12-01T12:13:55Z updated 2026-12-01T12:13:55Z comments 0
+$ gh issue view 482 -R svelderrainruiz/ecosystem-control --json body --jq '.body | test("Blocked by:\\*\\* installer delivery")'
+true
+$ gh issue view 38 -R svelderrainruiz/ecosystem --json createdAt --jq .createdAt
+2026-12-04T12:47:13Z
+$ gh issue view 341 -R svelderrainruiz/ecosystem-control --json title,state,updatedAt --jq '"\(.title) | \(.state) | updated \(.updatedAt)"'
+Demonstrate that the Ecosystem installer delivers a working runner on Windows | OPEN | updated 2026-11-25T18:36:09Z
+$ gh release list -R svelderrainruiz/ecosystem --limit 50 --json tagName --jq '[.[].tagName | select(test("^v[0-9]"))] | length'
+0
+$ gh search issues --owner svelderrainruiz "bake-off" --json repository,number --jq '.[] | "\(.repository.nameWithOwner)#\(.number)"'
+svelderrainruiz/ecosystem-control#482
+svelderrainruiz/ecosystem#38
+svelderrainruiz/ecosystem-control#42
+svelderrainruiz/ecosystem-control#480
+svelderrainruiz/ecosystem-control#22
+svelderrainruiz/ecosystem-control#506
+svelderrainruiz/labview-benchmark-actor#150
+$ gh pr view 49 -R svelderrainruiz/ecosystem-ops --json title,mergedAt,mergeCommit --jq '"\(.title) | merged \(.mergedAt) | \(.mergeCommit.oid)"'
+Record grant G22 (personas only if they augment the first one) | merged 2026-12-01T12:13:11Z | 4e51a65b63218024e8c8d2f5f553644a4521905e
+$ gh issue view 498 -R svelderrainruiz/ecosystem-control --json title,createdAt,body --jq '"\(.title) | created \(.createdAt) | names a capability of SYS-REQ-033 to 039: \(.body | test("frame-extract|hash-verify|hit-correlate|ui-state|ocr|frame-diff|chart-read|augment"; "i"))"'
+Concentrator v0.1.2: install the sandbox VS Code + benchmark actor persona entry | created 2026-12-01T16:10:35Z | names a capability of SYS-REQ-033 to 039: false
+$ gh issue view 24 -R svelderrainruiz/ecosystem --json title,createdAt,body --jq '"\(.title) | created \(.createdAt) | names a capability of SYS-REQ-033 to 039: \(.body | test("frame-extract|hash-verify|hit-correlate|ui-state|ocr|frame-diff|chart-read|augment"; "i"))"'
+Persona: read the canonical run-a79502ec capture through a derived, read-only folder | created 2026-12-04T07:02:44Z | names a capability of SYS-REQ-033 to 039: false
+```
+
 
 ### I-027a: the workstation inventory
 
@@ -129,74 +163,6 @@ operator_interrupts: 17
 $ cd ~/svelderrainruiz/projectbuddy && git rev-parse HEAD && python3 -c "import json; d = json.load(open(\"tools/north-star-a4/pilot-labels.json\")); print(sorted(d), sorted({k for v in d.values() for x in v for k in x}))"
 0611fc21440acf7d3242743eb0502dba6b26cf42
 ['TEST-109', 'TEST-111', 'TEST-118', 'TEST-119'] ['claim', 'kind', 'label', 'reason']
-```
-
-
-### I-041a: the workstation's Open WebUI personas and Knowledge bases
-
-Rows: [SYS-REQ-027](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-027), [SYS-REQ-028](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-028), [SYS-REQ-041](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-041), [SYS-REQ-042](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-042). Ran on the workstation on 2026-12-05, read from standard input; exit code 0. It sends only GETs, with the token that the hourly healthcheck already reads; the token is never printed. Open WebUI listens only on `10.211.0.1:8080`, not on `127.0.0.1` (I-027a). Each Knowledge base is shown with its name, file count and times and the first 12 hexadecimal digits of one SHA-256 over the sorted SHA-256 values that Open WebUI stores for its files, joined by newlines; no file name is shown, because some Knowledge bases hold documents of private repositories.
-
-```
-$ python3 - < i-041a.py
-```
-
-`i-041a.py`:
-
-```python
-# SYS-REQ-027, 028, 041, 043: the workstation's Open WebUI personas (workspace models) and Knowledge bases.
-# Read-only GETs with the token the hourly healthcheck already uses; the token is never printed.
-# Per Knowledge base it prints only its name, file count and times, and one SHA-256 over its files' sorted hashes;
-# no file name, because some Knowledge bases hold documents of private repositories.
-import datetime, hashlib, json, pathlib, urllib.request
-
-BASE = "http://10.211.0.1:8080"
-TOKEN = pathlib.Path("/etc/owui-commander.token").read_text(encoding="utf-8").strip()
-
-
-def get(path):
-    request = urllib.request.Request(BASE + path, headers={"Authorization": "Bearer " + TOKEN})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
-
-
-def utc(seconds):
-    return datetime.datetime.fromtimestamp(seconds, datetime.UTC).strftime("%Y-%m-%dT%H:%MZ")
-
-
-print("version", get("/api/version")["version"])
-kbs = {k["id"]: k for k in get("/api/v1/knowledge/")["items"]}
-models = get("/api/v1/models/list")
-print(f"workspace models: {models['total']}")
-for m in models["items"]:
-    meta = m.get("meta") or {}
-    caps = meta.get("capabilities") or {}
-    names = [kbs.get(k.get("id"), {}).get("name", k.get("id")) for k in meta.get("knowledge") or []]
-    print(f"  {m['id']}: created {utc(m['created_at'])}, base {m['base_model_id']}, vision {caps.get('vision')}, knowledge {names}, params {sorted((m.get('params') or {}).keys())}")
-base_ids = sorted(d["id"] for d in get("/api/models")["data"] if "base_model_id" not in (d.get("info") or {}) or not d["info"].get("base_model_id"))
-print(f"base models offered: {len(base_ids)}")
-print(f"knowledge bases: {len(kbs)}")
-for k in kbs.values():
-    files = get(f"/api/v1/knowledge/{k['id']}/files")
-    hashes = sorted(f.get("hash") or (f.get("meta") or {}).get("file_hash") or "" for f in files["items"])
-    aggregate = hashlib.sha256("\n".join(hashes).encode("ascii")).hexdigest()[:12]
-    print(f"  {k['name']}: created {utc(k['created_at'])}, updated {utc(k['updated_at'])}, file_count {k['file_count']}, listed {len(files['items'])} of {files['total']}, files without a hash {hashes.count('')}, sha256 of the sorted file hashes {aggregate}")
-```
-
-Output:
-
-```
-version 0.13.4
-workspace models: 4
-  alw-judge-helper: created 2026-11-30T17:37Z, base qwen3:8b, vision None, knowledge ['alw-judge-docs'], params ['system']
-  wei05-coder: created 2026-11-30T16:02Z, base qwen2.5-coder:7b, vision None, knowledge ['wei05-docs'], params ['system']
-  wei06-coder: created 2026-11-30T16:02Z, base qwen2.5-coder:7b, vision None, knowledge ['wei06-docs'], params ['system']
-  wei04-coder: created 2026-11-30T16:02Z, base qwen2.5-coder:7b, vision None, knowledge ['wei04-docs'], params ['system']
-base models offered: 14
-knowledge bases: 4
-  alw-judge-docs: created 2026-11-30T17:35Z, updated 2026-11-30T17:35Z, file_count 6, listed 6 of 6, files without a hash 0, sha256 of the sorted file hashes 776bfc218914
-  wei06-docs: created 2026-11-30T16:00Z, updated 2026-11-30T16:00Z, file_count 4, listed 4 of 4, files without a hash 0, sha256 of the sorted file hashes 11b469d5aa07
-  wei05-docs: created 2026-11-30T16:00Z, updated 2026-11-30T16:00Z, file_count 4, listed 4 of 4, files without a hash 0, sha256 of the sorted file hashes ae6f13595536
-  wei04-docs: created 2026-11-30T16:00Z, updated 2026-11-30T16:00Z, file_count 9, listed 9 of 9, files without a hash 0, sha256 of the sorted file hashes 52056685ebb4
 ```
 
 ---

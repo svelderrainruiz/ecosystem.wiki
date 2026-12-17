@@ -1,4 +1,101 @@
-# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 19 of 23)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 19 of 24)
+
+### I-056b: the sensitive-string scan
+
+Row: [SYS-REQ-056](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-056). Ran on the laptop in the branch's checkout at `3806900`; exit code 0. `SCAN_WORDS` held nine words: the laptop's host name, a part of the workstation's host name, the operator's user names on both hosts, the workstation's four IPv4 addresses (its SSH address among them) and one organisation name.
+
+```
+> $env:SCAN_WORDS='<the nine words>'; python -B ..\inspect\i-056b.py 7413821 3806900
+```
+
+`i-056b.py`:
+
+```python
+"""SYS-REQ-056: the sensitive-string scan of the lines a change adds, and of the committed example configuration.
+
+Usage: python3 i-056b.py BASE HEAD. SCAN_WORDS holds the operator's real host names, user names and addresses, comma-separated;
+it is set only in the shell that runs the scan, so they are not published here. Each check prints its hits, then its count.
+"""
+import os
+import re
+import subprocess
+import sys
+
+base, head = sys.argv[1], sys.argv[2]
+words = [w for w in os.environ.get("SCAN_WORDS", "").split(",") if w]
+diff = subprocess.run(["git", "diff", "--unified=0", f"{base}..{head}"], capture_output=True, text=True, check=True).stdout
+added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
+example = subprocess.run(["git", "show", f"{head}:concentrator/concentrator.example.json"], capture_output=True, text=True,
+                         check=True).stdout.splitlines()
+ALLOWED_HOSTS = ("127.0.0.1", "localhost", "github.com", "api.github.com")
+CHECKS = {
+    "an operator word from SCAN_WORDS": lambda t: [w for w in words if w.lower() in t.lower()],
+    "an IPv4 address other than 127.0.0.1": lambda t: re.findall(r"\b(?!127\.0\.0\.1\b)\d{1,3}(?:\.\d{1,3}){3}\b", t),
+    "an e-mail address (systemd unit names such as postgresql@16-main.service excluded)":
+        lambda t: [m for m in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", t) if not m.endswith(".service")],
+    "a profile or home path": lambda t: re.findall(r"(?i)[a-z]:[\\\\/]+users[\\\\/]|/home/|/Users/", t),
+    "a URL host outside .example": lambda t: [h for h in re.findall(r"https?://([^/:\s\"'`)]+)", t)
+                                             if not h.endswith(".example") and h not in ALLOWED_HOSTS],
+}
+print(f"{len(words)} operator words; {len(added)} added lines in {base}..{head}; {len(example)} lines in concentrator.example.json")
+for what, find in CHECKS.items():
+    for source, lines in (("added", added), ("example", example)):
+        hits = [hit for line in lines for hit in find(line)]
+        for hit in hits:
+            print(f"  {source}: {what}: {hit}")
+        print(f"{source}: {what}: {len(hits)}")
+```
+
+Output:
+
+```
+9 operator words; 899 added lines in 7413821..3806900; 20 lines in concentrator.example.json
+added: an operator word from SCAN_WORDS: 0
+example: an operator word from SCAN_WORDS: 0
+added: an IPv4 address other than 127.0.0.1: 0
+example: an IPv4 address other than 127.0.0.1: 0
+added: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
+example: an e-mail address (systemd unit names such as postgresql@16-main.service excluded): 0
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+  added: a profile or home path: /home/
+  added: a profile or home path: /Users/
+added: a profile or home path: 32
+example: a profile or home path: 0
+added: a URL host outside .example: 0
+example: a URL host outside .example: 0
+```
+
+The thirty-two profile-or-home-path hits come from sixteen added lines, all on this page: the check's own pattern in the copy of this script, the earlier output of this scan, and the sentences that explain it. `git diff --unified=0 7413821..3806900 -- . ':!docs/installer-spec/syrs-evidence.md'` has no added line with either string. Without the exclusion, the e-mail check finds `postgresql@16-main.service` five times in the added test lines, a systemd unit name.
+
 
 ### I-056c: the html copy refused on a real network drive, a UNC path and OneDrive
 
@@ -156,153 +253,6 @@ Output:
 
 ```
 PROMPT = "Show the benchmark series"
-```
-
-
-### I-059: the logon script checks the kit against its pins
-
-Row: [SYS-REQ-059](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-059). Ran on the workstation; exit code 0.
-
-```
-$ pwsh -NoProfile -File ../inspect/i-059.ps1
-```
-
-`i-059.ps1`:
-
-```powershell
-# SYS-REQ-059: the sandbox logon script checks every kit file against the manifest again.
-# Runs lines 18-26 of concentrator/sandbox/sandbox-logon.ps1, read from the checkout, against a kit of three files,
-# with stub Step and Fail (the real ones also write a timestamp and stop a transcript).
-$ErrorActionPreference = 'Stop'
-$lines = Get-Content -LiteralPath 'concentrator/sandbox/sandbox-logon.ps1'
-$check = $lines[17..25] -join "`n"
-Write-Output 'lines 18-26:'
-Write-Output $check
-$scratch = Join-Path (Resolve-Path '..') 'i-059'
-if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
-$stubs = @'
-function Step($m) { Write-Output $m }
-function Fail($m) { Step "ERROR: $m"; exit 1 }
-'@
-$names = [ordered]@{ vsix = 'ext.vsix'; openssh = 'openssh.bin'; lbabus = 'lbabus.exe' }
-foreach ($case in 'all three files as pinned', 'openssh.bin changed', 'openssh.bin missing') {
-    $kit = Join-Path $scratch ($case -replace ' ', '-')
-    New-Item -ItemType Directory -Force $kit | Out-Null
-    $pins = foreach ($role in $names.Keys) {
-        $p = Join-Path $kit $names[$role]
-        Set-Content -NoNewline -LiteralPath $p -Value "content of $role"
-        [ordered]@{ role = $role; name = $names[$role]; sha256 = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() }
-    }
-    @{ files = @($pins) } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $kit 'sandbox-kit.json')
-    if ($case -eq 'openssh.bin changed') { Add-Content -LiteralPath (Join-Path $kit 'openssh.bin') -Value 'x' }
-    if ($case -eq 'openssh.bin missing') { Remove-Item -LiteralPath (Join-Path $kit 'openssh.bin') }
-    $script = Join-Path $scratch "$($case -replace ' ', '-').ps1"
-    Set-Content -LiteralPath $script -Value ("`$Kit = '$kit'`n" + $stubs + "`n" + $check + "`n")
-    $out = & pwsh -NoProfile -File $script
-    Write-Output "${case}: exit ${LASTEXITCODE}: $($out -join ' | ')"
-}
-Remove-Item -Recurse -Force $scratch
-```
-
-Output:
-
-```
-lines 18-26:
-$Pins = (Get-Content "$Kit\sandbox-kit.json" -Raw | ConvertFrom-Json).files
-$File = @{}
-foreach ($f in $Pins) {
-    $p = Join-Path $Kit $f.name
-    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { Fail "kit file $($f.name) is missing" }
-    if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $f.sha256.ToUpperInvariant()) { Fail "kit file $($f.name) does not match its pin" }
-    $File[$f.role] = $p
-}
-Step 'kit: every file matches its pin'
-all three files as pinned: exit 0: kit: every file matches its pin
-openssh.bin changed: exit 1: ERROR: kit file openssh.bin does not match its pin
-openssh.bin missing: exit 1: ERROR: kit file openssh.bin is missing
-```
-
-
-### I-060a: the public view of a private release
-
-Row: [SYS-REQ-060](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-060). Ran on the laptop at `321cac3`; exit code 0.
-
-```
-$ PYTHONPATH=. python -B ../inspect/i-060a.py
-```
-
-`i-060a.py`:
-
-```python
-"""SYS-REQ-060: the public view of a private repository's release `none`, `unknown` (with a reason) and `v1`.
-
-With no visibility lookup every repository is private (masking.RepoMask fails closed)."""
-from concentrator import masking, render
-
-CFG = {"members": ["acme/secret"]}
-shown = []
-for release in ("none", "unknown", "v1"):
-    row = {"repo": "acme/secret", "state": "ok", "release": release}
-    if release == "unknown":
-        row["release_reason"] = "gh api repos/acme/secret/releases/latest: HTTP 502 tag secret-v9.1"
-    doc = {"sections": {"members": {"state": "ok", "rows": [row]}}}
-    row = render.public(doc, masking.RepoMask(CFG))["sections"]["members"]["rows"][0]
-    shown.append((row["repo"], render.release_label(row), sorted(row)))
-print(shown)
-```
-
-Output:
-
-```
-[('PRIVATE_1', 'none', ['release', 'repo', 'state']), ('PRIVATE_1', 'unknown', ['release', 'repo', 'state']), ('PRIVATE_1', 'yes', ['release', 'repo', 'state'])]
-```
-
-
-### I-060b: the committed aliases
-
-Row: [SYS-REQ-060](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-060). Ran on the workstation; exit code 0.
-
-```
-$ bash ../inspect/i-060b.sh
-```
-
-`i-060b.sh`:
-
-```bash
-# SYS-REQ-060: every place that sets public_aliases at 9c772d6 (tests excluded), and the two committed values.
-git grep -n '"public_aliases"' 9c772d6 -- ':!tests'
-git show 9c772d6:concentrator/README.md | sed -n 272,274p
-git show 9c772d6:concentrator/concentrator.example.json | sed -n 15,16p
-```
-
-Output:
-
-```
-9c772d6:concentrator/README.md:272:"public_aliases": {
-9c772d6:concentrator/concentrator.example.json:15:  "public_aliases": {"example-owner/member-example": {"name": "PROJECT_EXAMPLE",
-9c772d6:concentrator/config.py:27:    "public_aliases": {},
-9c772d6:concentrator/config.py:130:    check_aliases(cfg["public_aliases"])
-9c772d6:concentrator/masking.py:69:    for repo, entry in ((cfg or {}).get("public_aliases") or {}).items():
-"public_aliases": {
-  "example-owner/member-example": {"name": "PROJECT_EXAMPLE", "abstract": "One line that tells an audience what the project is"}
-}
-  "public_aliases": {"example-owner/member-example": {"name": "PROJECT_EXAMPLE",
-                                                      "abstract": "One line that tells an audience what the project is"}},
-```
-
-
-### I-061: the security protocol of the partner script
-
-Row: [SYS-REQ-061](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-061). Ran on the workstation; exit code 0.
-
-```
-$ git show 9c772d6:concentrator/partner/install-lba.ps1 | sed -n 14p
-```
-
-Output:
-
-```
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 ```
 
 ---

@@ -1,4 +1,155 @@
-# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 21 of 23)
+# Ecosystem: system requirements verification evidence, batches 1 to 3 and 5 (part 21 of 24)
+
+### I-001a: the source list in the live registry
+
+Row: [SYS-REQ-001](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-001). Ran on the workstation; exit code 0.
+
+```
+$ bash ../inspect/i-001a.sh
+```
+
+`i-001a.sh`:
+
+```bash
+# SYS-REQ-001: the constellation's source list, read from the live registry (PostgreSQL 19 on the workstation, port 55432)
+# in a read-only session. Each source is shown by the last part of its canonical remote.
+export PGPASSFILE=~/.config/rsr-registry-local/pgpass PGOPTIONS="-c default_transaction_read_only=on"
+psql -X -h localhost -p 55432 -U postgres -d registry_local -At \
+  -c "SHOW transaction_read_only" \
+  -c "SELECT to_char(now() AT TIME ZONE 'Europe/Amsterdam', 'YYYY-MM-DD HH24:MI') || ' Amsterdam'" \
+  -c "SELECT count(*) || ' sources' FROM registry_v1.sources" \
+  -c "SELECT regexp_replace(canonical_remote, '^.*/|\.wiki\.git$|\.git$', '', 'g') AS source FROM registry_v1.sources ORDER BY 1"
+echo "exit $?"
+```
+
+Output:
+
+```
+on
+2026-12-04 14:51 Amsterdam
+8 sources
+labview-benchmark-actor
+lbabus
+mprr
+projectbuddy
+repo-standards-review
+repo-standards-review-consumer-kit
+synthetic-smoke-only
+vi-history-suite
+exit 0
+```
+
+
+### I-001b: the SyRS Members table against the site member list
+
+Row: [SYS-REQ-001](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-001). Ran on the workstation; exit code 0.
+
+```
+$ PYTHONPATH=. python3 -B ../inspect/i-001b.py
+```
+
+`i-001b.py`:
+
+```python
+"""SYS-REQ-001: the SyRS Members table (syrs.md lines 43-50 at 9c772d6) against ecosystem-site's members.json at de1f62d."""
+import json
+import re
+import subprocess
+import urllib.request
+
+SITE = ("https://raw.githubusercontent.com/svelderrainruiz/ecosystem-site/"
+        "de1f62d411d7abba89dbbe10c5780267c2fdbbc0/src/data/members.json")
+
+lines = subprocess.run(["git", "show", "9c772d6:docs/installer-spec/syrs.md"], capture_output=True, text=True,
+                       check=True).stdout.splitlines()[42:50]
+syrs = {}
+for line in lines:
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    syrs[re.sub(r"\s*\(.*\)$", "", cells[0])] = cells[1]
+with urllib.request.urlopen(SITE) as response:
+    site = {m["id"]: m["visibility"] for m in json.load(response)}
+print(f"SyRS: {len(syrs)}")
+print(f"site: {len(site)} -> " + "; ".join(f"{k} {v}" for k, v in site.items()))
+differences = sorted(set(syrs.items()) ^ set(site.items()))
+print(f"differences: {len(differences)}", *differences)
+```
+
+Output:
+
+```
+SyRS: 8
+site: 8 -> repo-standards-review private; projectbuddy public; labview-benchmark-actor public; vi-history-suite public; mprr private; lbabus public; repo-standards-review-consumer-kit public; ecosystem public
+differences: 0
+```
+
+
+### I-002: the site check on a private member with another field
+
+Row: [SYS-REQ-002](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-002). Ran on the laptop; exit code exit 0.
+
+```
+$ pwsh -NoProfile -File .\i-002.ps1
+```
+
+`i-002.ps1`:
+
+```powershell
+# SYS-REQ-002: ecosystem-site's check on a private member's fields, at de1f62d, without credentials.
+# Builds once unmutated, then adds one field at a time to a private member and runs the check on that build.
+# Runs on the laptop (Windows) from the folder that holds this script.
+$ErrorActionPreference = 'Stop'
+$site = Join-Path $PSScriptRoot 'i-002-site'
+Remove-Item Env:GH_TOKEN, Env:GITHUB_TOKEN -ErrorAction SilentlyContinue
+$env:GIT_CONFIG_GLOBAL = 'NUL'; $env:GIT_CONFIG_NOSYSTEM = '1'; $env:GCM_INTERACTIVE = 'never'
+if (Test-Path $site) { Remove-Item -Recurse -Force $site }
+git -c core.autocrlf=false -c credential.helper= clone -q https://github.com/svelderrainruiz/ecosystem-site.git $site
+Push-Location $site
+try {
+    git -c core.autocrlf=false checkout -q de1f62d411d7abba89dbbe10c5780267c2fdbbc0
+    npm ci --ignore-scripts --no-audit --no-fund --loglevel=error | Out-Null
+    Write-Output '$ npm run build            # unmutated, de1f62d'
+    npm run --silent build 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match '^check-site|^  ' }
+    Write-Output "EXIT $LASTEXITCODE"
+    $mutations = @(
+        @('src/data/members.json', 'mprr', 'remote', 'https://example.invalid/mprr'),
+        @('src/data/members.json', 'repo-standards-review', 'revision', '0000000'),
+        @('src/data/status.json', 'mprr', 'ref', 'develop'))
+    foreach ($m in $mutations) {
+        $file, $id, $key, $value = $m
+        $add = 'import json,sys; f,i,k,v=sys.argv[1:]; d=json.load(open(f,encoding="utf-8")); rows=d if isinstance(d,list) else d["members"]; ' +
+               '[r.__setitem__(k,v) for r in rows if r["id"]==i]; open(f,"w",encoding="utf-8",newline="\n").write(json.dumps(d,indent=2)+"\n")'
+        python -B -c $add $file $id $key $value
+        Write-Output "`$ npm run check            # ${file}: $id + `"$key`": `"$value`""
+        npm run --silent check 2>&1 | ForEach-Object { "$_" }
+        Write-Output "EXIT $LASTEXITCODE"
+        git checkout -q -- $file
+    }
+} finally {
+    Pop-Location
+}
+Remove-Item -Recurse -Force $site
+```
+
+Output:
+
+```
+$ npm run build            # unmutated, de1f62d
+check-site: 15 pages, links and anchors resolve, no leaks found
+EXIT 0
+$ npm run check            # src/data/members.json: mprr + "remote": "https://example.invalid/mprr"
+check-site: 1 finding(s)
+  src/data/members.json: private member mprr carries remote
+EXIT 1
+$ npm run check            # src/data/members.json: repo-standards-review + "revision": "0000000"
+check-site: 1 finding(s)
+  src/data/members.json: private member repo-standards-review carries revision
+EXIT 1
+$ npm run check            # src/data/status.json: mprr + "ref": "develop"
+check-site: 1 finding(s)
+  src/data/status.json: private member mprr carries ref
+EXIT 1
+```
+
 
 ### I-009: the wiki has no system requirement page
 
@@ -192,40 +343,6 @@ Output:
 ```
 14 sync-in-title=true npm-run-status=false status.json=false
 pull requests: 28; sync-in-title=false: 27
-```
-
-
-### I-026a: the planning, install and persona records on GitHub
-
-Rows: [SYS-REQ-026](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-026), [SYS-REQ-029](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-029), [SYS-REQ-040](https://github.com/svelderrainruiz/ecosystem/blob/main/docs/installer-spec/syrs-evidence.md#sys-req-040). Ran on the laptop on 2026-12-05, `gh` signed in as the owner; each command exited 0. The commands are listed with their output.
-
-Output:
-
-```
-$ gh issue view 482 -R svelderrainruiz/ecosystem-control --json state,createdAt,updatedAt,comments --jq '"\(.state) created \(.createdAt) updated \(.updatedAt) comments \(.comments | length)"'
-OPEN created 2026-12-01T12:13:55Z updated 2026-12-01T12:13:55Z comments 0
-$ gh issue view 482 -R svelderrainruiz/ecosystem-control --json body --jq '.body | test("Blocked by:\\*\\* installer delivery")'
-true
-$ gh issue view 38 -R svelderrainruiz/ecosystem --json createdAt --jq .createdAt
-2026-12-04T12:47:13Z
-$ gh issue view 341 -R svelderrainruiz/ecosystem-control --json title,state,updatedAt --jq '"\(.title) | \(.state) | updated \(.updatedAt)"'
-Demonstrate that the Ecosystem installer delivers a working runner on Windows | OPEN | updated 2026-11-25T18:36:09Z
-$ gh release list -R svelderrainruiz/ecosystem --limit 50 --json tagName --jq '[.[].tagName | select(test("^v[0-9]"))] | length'
-0
-$ gh search issues --owner svelderrainruiz "bake-off" --json repository,number --jq '.[] | "\(.repository.nameWithOwner)#\(.number)"'
-svelderrainruiz/ecosystem-control#482
-svelderrainruiz/ecosystem#38
-svelderrainruiz/ecosystem-control#42
-svelderrainruiz/ecosystem-control#480
-svelderrainruiz/ecosystem-control#22
-svelderrainruiz/ecosystem-control#506
-svelderrainruiz/labview-benchmark-actor#150
-$ gh pr view 49 -R svelderrainruiz/ecosystem-ops --json title,mergedAt,mergeCommit --jq '"\(.title) | merged \(.mergedAt) | \(.mergeCommit.oid)"'
-Record grant G22 (personas only if they augment the first one) | merged 2026-12-01T12:13:11Z | 4e51a65b63218024e8c8d2f5f553644a4521905e
-$ gh issue view 498 -R svelderrainruiz/ecosystem-control --json title,createdAt,body --jq '"\(.title) | created \(.createdAt) | names a capability of SYS-REQ-033 to 039: \(.body | test("frame-extract|hash-verify|hit-correlate|ui-state|ocr|frame-diff|chart-read|augment"; "i"))"'
-Concentrator v0.1.2: install the sandbox VS Code + benchmark actor persona entry | created 2026-12-01T16:10:35Z | names a capability of SYS-REQ-033 to 039: false
-$ gh issue view 24 -R svelderrainruiz/ecosystem --json title,createdAt,body --jq '"\(.title) | created \(.createdAt) | names a capability of SYS-REQ-033 to 039: \(.body | test("frame-extract|hash-verify|hit-correlate|ui-state|ocr|frame-diff|chart-read|augment"; "i"))"'
-Persona: read the canonical run-a79502ec capture through a derived, read-only folder | created 2026-12-04T07:02:44Z | names a capability of SYS-REQ-033 to 039: false
 ```
 
 ---
